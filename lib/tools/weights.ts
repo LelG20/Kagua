@@ -10,9 +10,9 @@ const KG_PER_LOOSE_ITEM = 0.5;
 export function checkWeight(
   material: Material,
   claimedKg: number,
-  seen: { sacks: number; bales: number; looseItems: number },
+  seen: { sacks: number; bales: number; looseItems: number; bulkPileKg?: number },
 ): { maxPlausibleKg: number; ratio: number; status: Status } {
-  const maxPlausibleKg = Math.max(1, seen.sacks * KG_PER_SACK[material] + seen.bales * KG_PER_BALE[material] + seen.looseItems * KG_PER_LOOSE_ITEM);
+  const maxPlausibleKg = Math.max(1, seen.sacks * KG_PER_SACK[material] + seen.bales * KG_PER_BALE[material] + seen.looseItems * KG_PER_LOOSE_ITEM + (seen.bulkPileKg ?? 0));
   const ratio = claimedKg / maxPlausibleKg;
   return { maxPlausibleKg, ratio, status: ratio <= 1 ? 'ok' : ratio <= 1.5 ? 'warn' : 'fail' };
 }

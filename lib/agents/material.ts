@@ -3,11 +3,13 @@ import { VISION_MODEL } from '@/lib/models';
 import { MATERIALS } from '@/lib/types';
 import { askAboutPhoto, result, type AgentContext } from './common';
 
+// Field order matters: the model describes the items before it commits to a label.
 const schema = z.object({
-  material: z.enum(['PET', 'HDPE', 'PP', 'carton', 'metal', 'glass', 'mixed', 'not_waste']),
+  notes: z.string().describe('What the individual items are (e.g. plastic bottles, drink cans, cardboard, jerrycans) and what holds them'),
+  material: z.enum(['PET', 'HDPE', 'PP', 'carton', 'metal', 'glass', 'mixed', 'not_waste'])
+    .describe('PET = clear drink bottles; metal = cans or scrap; carton = cardboard or paper; mixed = an unsorted mix'),
   contaminationPct: z.number().min(0).max(100),
   confidence: z.number().min(0).max(1),
-  notes: z.string(),
 });
 
 export async function runMaterial({ claim, photo, model = VISION_MODEL }: AgentContext) {

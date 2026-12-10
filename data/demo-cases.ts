@@ -18,9 +18,9 @@ const RUIRU = { lat: -1.1466, lng: 36.961 };
 
 export const DEMO_CASES: DemoCase[] = [
   {
-    id: 'genuine', title: 'Genuine can delivery', expected: 'approve', photoFile: 'cans-sacks.jpg',
-    input: { collectorId: 'sample-wanjiru', material: 'metal', weightKg: 60, ...INDUSTRIAL, claimedAt: '2026-12-09T09:30:00Z', destinationFacilityId: 'rec-industrial-area' },
-    story: 'Wanjiru delivers sacks of crushed drink cans to a registered scrap recycler. Every check agrees.',
+    id: 'genuine', title: 'Genuine jerrycan delivery', expected: 'approve', photoFile: 'hdpe-bales.jpg',
+    input: { collectorId: 'sample-wanjiru', material: 'HDPE', weightKg: 900, ...KARIOBANGI, claimedAt: '2026-12-09T09:30:00Z', destinationFacilityId: 'rec-kariobangi' },
+    story: 'Wanjiru delivers four bales of crushed HDPE jerrycans to a registered recycler. Every check agrees.',
   },
   {
     id: 'reused-photo', title: 'Reused photo', expected: 'reject', photoFile: 'derived/reused-pet-sorting.jpg',
@@ -33,9 +33,9 @@ export const DEMO_CASES: DemoCase[] = [
     story: 'The photo was opened in editing software and taken a month before the claim.',
   },
   {
-    id: 'inflated-weight', title: 'Inflated weight', expected: 'reject', photoFile: 'cans-sacks.jpg',
-    input: { collectorId: 'sample-baraka', material: 'metal', weightKg: 500, ...INDUSTRIAL, claimedAt: '2026-12-09T12:00:00Z', destinationFacilityId: 'rec-industrial-area' },
-    story: 'A handful of sacks of cans claimed as half a tonne.',
+    id: 'inflated-weight', title: 'Inflated weight', expected: 'reject', photoFile: 'pet-bag-2.jpg',
+    input: { collectorId: 'sample-baraka', material: 'mixed', weightKg: 200, ...RUIRU, claimedAt: '2026-12-09T12:00:00Z', destinationFacilityId: 'rec-ruiru' },
+    story: 'One shopping bag of bottles and cans, claimed as 200 kg.',
   },
   {
     id: 'cement-kiln', title: 'Burnt, not recycled', expected: 'reject', photoFile: 'pet-bales.jpg',
@@ -78,8 +78,8 @@ export const EVAL_CASES: DemoCase[] = [
     input: { collectorId: 'sample-baraka', material: 'PET', weightKg: 1000, ...RUIRU, claimedAt: '2026-12-09T08:00:00Z', destinationFacilityId: 'rec-ruiru' } },
   { id: 'wrong-recycler', title: 'Recycler does not take this material', expected: 'review', photoFile: 'metal-scrap.jpg', story: '',
     input: { collectorId: 'sample-wanjiru', material: 'metal', weightKg: 300, ...KARIOBANGI, claimedAt: '2026-12-09T08:00:00Z', destinationFacilityId: 'rec-kariobangi' } },
-  { id: 'unenrolled', title: 'Unenrolled collector', expected: 'review', photoFile: 'cans-sacks.jpg', story: '',
-    input: { collectorId: 'sample-unknown', material: 'metal', weightKg: 40, ...INDUSTRIAL, claimedAt: '2026-12-09T08:00:00Z', destinationFacilityId: 'rec-industrial-area' } },
+  { id: 'unenrolled', title: 'Unenrolled collector', expected: 'review', photoFile: 'hdpe-bales.jpg', story: '',
+    input: { collectorId: 'sample-unknown', material: 'HDPE', weightKg: 400, ...KARIOBANGI, claimedAt: '2026-12-09T08:00:00Z', destinationFacilityId: 'rec-kariobangi' } },
   { id: 'impossible-travel', title: 'Two places ten minutes apart', expected: 'review', photoFile: 'pet-bodaboda.jpg', story: '',
     input: { collectorId: 'sample-amina', material: 'PET', weightKg: 10, ...RUIRU, claimedAt: '2026-12-08T08:10:00Z', destinationFacilityId: 'rec-ruiru' } },
 ];

@@ -68,6 +68,10 @@ describe('checkWeight', () => {
   test('1.3x over is a warning', () => {
     expect(checkWeight('PET', 12 * 1.3, oneSack).status).toBe('warn');
   });
+  test('a bulk pile counts by its estimated weight', () => {
+    expect(checkWeight('metal', 100, { sacks: 0, bales: 0, looseItems: 1, bulkPileKg: 3000 }).status).toBe('ok');
+    expect(checkWeight('metal', 5000, { sacks: 0, bales: 0, looseItems: 0, bulkPileKg: 3000 }).status).toBe('fail');
+  });
   test('nothing visible still allows 1 kg', () => {
     expect(checkWeight('PET', 1, { sacks: 0, bales: 0, looseItems: 0 }).maxPlausibleKg).toBe(1);
   });

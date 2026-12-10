@@ -38,7 +38,7 @@ function mockModel(answers: { material?: object; weight?: object; summary?: obje
 
 const genuine = {
   material: { material: 'PET', contaminationPct: 5, confidence: 0.9, notes: 'clear PET bottles' },
-  weight: { sacks: 1, bales: 0, looseItems: 0 },
+  weight: { sacks: 1, bales: 0, looseItems: 0, bulkPileKg: 0 },
   summary: { summaryEn: 'Looks fine.', summarySw: 'Inaonekana sawa.' },
 };
 
@@ -77,6 +77,13 @@ describe('auditClaim', () => {
 
   test('80 kg from one sack is rejected', async () => {
     expect((await run({ ...claim, weightKg: 80 }, mockModel(genuine))).verdict.decision).toBe('reject');
+  });
+
+  test('a bulk pile with nothing countable goes to a person, not to reject', async () => {
+    const { events, verdict } = await run({ ...claim, weightKg: 100 }, mockModel({ ...genuine, weight: { sacks: 0, bales: 0, looseItems: 0, bulkPileKg: 0 } }));
+    const w = events.find((e) => e.type === 'agent' && e.result.agent === 'weight');
+    expect(w).toMatchObject({ result: { status: 'warn', finding: expect.stringMatching(/could not count/i) } });
+    expect(verdict.decision).toBe('review');
   });
 
   test('events: five agents then exactly one verdict', async () => {
