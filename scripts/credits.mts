@@ -10,6 +10,7 @@ const lines = [
   '| File | Title | Author | Licence | Source |', '|---|---|---|---|---|',
   ...Object.entries(credits).map(([f, c]: [string, any]) =>
     `| \`${f}\` | ${c.title} | ${c.author} | ${c.licenceUrl ? `[${c.licence}](${c.licenceUrl})` : c.licence} | [Commons](${c.source}) |`),
+  ...Object.entries(credits).filter(([, c]: [string, any]) => c.note).flatMap(([f, c]: [string, any]) => ['', `**Note on \`${f}\`:** ${c.note}`]),
   '', '## Derivatives made for test cases', '',
   'These modified copies are released under the same licence as their original.', '',
   '| File | Made from | Change |', '|---|---|---|',

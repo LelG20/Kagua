@@ -5,7 +5,7 @@ They are used as **sample data** only: they do not show Kenyan collection claims
 
 | File | Title | Author | Licence | Source |
 |---|---|---|---|---|
-| `pet-bag.jpg` | Bagged plastic bottles in Seme.jpg | Bibiire1 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Bagged_plastic_bottles_in_Seme.jpg) |
+| `cans-sacks.jpg` | Bagged plastic bottles in Seme.jpg | Bibiire1 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Bagged_plastic_bottles_in_Seme.jpg) |
 | `pet-bag-2.jpg` | Empty recyclable beverage containers in plastic bag.jpg | Fourteenzerozero | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | [Commons](https://commons.wikimedia.org/wiki/File:Empty_recyclable_beverage_containers_in_plastic_bag.jpg) |
 | `pet-bodaboda.jpg` | Bodaboda transporting empty bottles.jpg | Elton Kann | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | [Commons](https://commons.wikimedia.org/wiki/File:Bodaboda_transporting_empty_bottles.jpg) |
 | `pet-bales.jpg` | Bales of PET bottles.jpg | Michal Maňas | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [Commons](https://commons.wikimedia.org/wiki/File:Bales_of_PET_bottles.jpg) |
@@ -14,6 +14,8 @@ They are used as **sample data** only: they do not show Kenyan collection claims
 | `carton-bales.jpg` | Laborers unloading bales of scrap cardboard from truck Khulna.jpg | TanvirSdq | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Laborers_unloading_bales_of_scrap_cardboard_from_truck_Khulna.jpg) |
 | `metal-scrap.jpg` | Seattle - metal piled up for recycling at Terminal 105.jpg | Joe Mabel | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Seattle_-_metal_piled_up_for_recycling_at_Terminal_105.jpg) |
 | `not-waste-cat.jpg` | Tabby cat with blue eyes-3336579.jpg | AdinaVoicu | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | [Commons](https://commons.wikimedia.org/wiki/File:Tabby_cat_with_blue_eyes-3336579.jpg) |
+
+**Note on `cans-sacks.jpg`:** The Commons title says plastic bottles, but the sacks visibly hold crushed drink cans (both Gemini models agree, and so does a look at the photo), so Kagua treats this photo as metal.
 
 ## Derivatives made for test cases
 

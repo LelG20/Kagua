@@ -6,7 +6,7 @@ import sharp from 'sharp';
 const ALLOWED = /^(CC0|Public domain|CC BY(-SA)? [0-9.]+)$/;
 // local file name -> Commons title
 export const PHOTOS: Record<string, string> = {
-  'pet-bag.jpg': 'File:Bagged plastic bottles in Seme.jpg',
+  'cans-sacks.jpg': 'File:Bagged plastic bottles in Seme.jpg',
   'pet-bag-2.jpg': 'File:Empty recyclable beverage containers in plastic bag.jpg',
   'pet-bodaboda.jpg': 'File:Bodaboda transporting empty bottles.jpg',
   'pet-bales.jpg': 'File:Bales of PET bottles.jpg',

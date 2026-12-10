@@ -1,10 +1,11 @@
 {
-  "pet-bag.jpg": {
+  "cans-sacks.jpg": {
     "title": "Bagged plastic bottles in Seme.jpg",
     "author": "Bibiire1",
     "licence": "CC BY-SA 4.0",
     "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Bagged_plastic_bottles_in_Seme.jpg"
+    "source": "https://commons.wikimedia.org/wiki/File:Bagged_plastic_bottles_in_Seme.jpg",
+    "note": "The Commons title says plastic bottles, but the sacks visibly hold crushed drink cans (both Gemini models agree, and so does a look at the photo), so Kagua treats this photo as metal."
   },
   "pet-bag-2.jpg": {
     "title": "Empty recyclable beverage containers in plastic bag.jpg",
@@ -22,7 +23,7 @@
   },
   "pet-bales.jpg": {
     "title": "Bales of PET bottles.jpg",
-    "author": "Michal Maňas",
+    "author": "Michal Ma\u0148as",
     "licence": "CC BY 3.0",
     "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
     "source": "https://commons.wikimedia.org/wiki/File:Bales_of_PET_bottles.jpg"

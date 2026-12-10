@@ -16,6 +16,6 @@ test.skipIf(!process.env.LIVE)('genuine PET claim is audited end to end by real 
   console.log(JSON.stringify(events, null, 1));
   const material = events.find((e: any) => e.type === 'agent' && e.result.agent === 'material') as any;
   expect(material.result.finding).not.toMatch(/unavailable/);
-  expect(material.result.evidence.join(' ')).toMatch(/PET/);
+  expect(material.result.evidence.join(' ')).toMatch(/metal/);
   expect(['approve', 'review', 'reject']).toContain(verdict.decision);
 }, 60_000);

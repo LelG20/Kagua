@@ -22,7 +22,7 @@ const demo = await import('@/app/api/demo/[caseId]/route');
 const photoRoute = await import('@/app/api/photo/[claimId]/route');
 const review = await import('@/app/api/review/[claimId]/route');
 
-const JPEG = readFileSync('data/photos/pet-bag.jpg');
+const JPEG = readFileSync('data/photos/cans-sacks.jpg');
 const fields = {
   collectorId: 'sample-amina', material: 'PET', weightKg: '35', lat: '-1.2526', lng: '36.8812',
   claimedAt: '2026-12-09T09:30:00Z', destinationFacilityId: 'rec-kariobangi',
@@ -118,7 +118,7 @@ describe('GET /api/demo/[caseId]', () => {
   test('a cache miss runs the case live and caches it', async () => {
     const events = await lines(await demo.GET(new Request('http://x'), ctx('genuine')));
     expect(events.at(-1)).toEqual({ type: 'verdict', verdict });
-    expect(db.insertClaim.mock.calls[0][0]).toMatchObject({ demoCase: 'genuine', collectorId: 'sample-amina' });
+    expect(db.insertClaim.mock.calls[0][0]).toMatchObject({ demoCase: 'genuine', collectorId: 'sample-wanjiru' });
     expect(db.setDemoCache).toHaveBeenCalledWith('genuine', events);
   });
 
