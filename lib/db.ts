@@ -10,6 +10,9 @@ const toBytea = (b: Buffer) => '\\x' + b.toString('hex');
 const fromBytea = (v: unknown) =>
   Buffer.isBuffer(v) ? v : v instanceof Uint8Array ? Buffer.from(v) : Buffer.from(String(v).replace(/^\\x/, ''), 'hex');
 
+// Claim ids are uuids; anything else is not found rather than a Postgres error.
+const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+
 const CLAIM_COLS = 'id, collector_id, material, weight_kg, lat, lng, claimed_at, destination_facility_id, destination_note, photo_mime, photo_hash';
 
 function toClaim(r: Row): StoredClaim {
@@ -66,11 +69,13 @@ export async function similarPhotos(hash: string, excludeId: string): Promise<{ 
 }
 
 export async function getPhoto(claimId: string): Promise<{ bytes: Buffer; mime: string } | null> {
+  if (!isUuid(claimId)) return null;
   const [r] = await sql`select photo, photo_mime from claims where id = ${claimId}`;
   return r ? { bytes: fromBytea(r.photo), mime: String(r.photo_mime) } : null;
 }
 
 export async function getClaim(claimId: string): Promise<StoredClaim | null> {
+  if (!isUuid(claimId)) return null;
   const [r] = await sql.query(`select ${CLAIM_COLS} from claims where id = $1`, [claimId]);
   return r ? toClaim(r) : null;
 }
@@ -82,6 +87,7 @@ export async function saveAudit(claimId: string, results: AgentResult[], verdict
 }
 
 export async function getAudit(claimId: string) {
+  if (!isUuid(claimId)) return null;
   const [r] = await sql.query(
     `select ${CLAIM_COLS.split(', ').map((c) => 'c.' + c).join(', ')}, a.results, a.verdict, a.reviewed_decision
      from audits a join claims c on c.id = a.claim_id where a.claim_id = $1`, [claimId]);

@@ -23,4 +23,5 @@ export interface StoredClaim extends Omit<ClaimInput, 'photo'> { id: string; pho
 export type AuditEvent =
   | { type: 'claim'; claimId: string; photoUrl: string }
   | { type: 'agent'; result: AgentResult }
-  | { type: 'verdict'; verdict: Verdict };
+  | { type: 'verdict'; verdict: Verdict }
+  | { type: 'error'; message: string };

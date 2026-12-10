@@ -46,6 +46,15 @@ describe.skipIf(!live)('db', () => {
     const d = await insertClaim({ ...base, photoHash: '00000000000000fc', demoCase: 'test-demo' });
     expect((await similarPhotos('00000000000000fc', b.id)).map((m) => m.claimId)).not.toContain(d.id);
   });
+  test('a claim from an unknown collector is stored, for the history agent to flag', async () => {
+    const u = await insertClaim({ ...base, collectorId: `${COLLECTOR}-unknown`, photoHash: '00000000000000aa' });
+    expect(u.collectorId).toBe(`${COLLECTOR}-unknown`);
+    await sql`delete from claims where id = ${u.id}`;
+  });
+  test('a malformed claim id is simply not found', async () => {
+    expect(await getPhoto('not-a-uuid')).toBeNull();
+    expect(await getAudit("1' or '1'='1")).toBeNull();
+  });
   test('photo bytes round-trip', async () => {
     expect(await getPhoto(a.id)).toEqual({ bytes: Buffer.from([1, 2, 3]), mime: 'image/jpeg' });
   });
