@@ -20,7 +20,7 @@ export const DEMO_CASES: DemoCase[] = [
   {
     id: 'genuine', title: 'Genuine jerrycan delivery', expected: 'approve', photoFile: 'hdpe-bales.jpg',
     input: { collectorId: 'sample-wanjiru', material: 'HDPE', weightKg: 900, ...KARIOBANGI, claimedAt: '2026-12-09T09:30:00Z', destinationFacilityId: 'rec-kariobangi' },
-    story: 'Wanjiru delivers four bales of crushed HDPE jerrycans to a registered recycler. Every check agrees.',
+    story: 'Wanjiru delivers bales of crushed HDPE jerrycans to a registered recycler. Every check agrees.',
   },
   {
     id: 'reused-photo', title: 'Reused photo', expected: 'reject', photoFile: 'derived/reused-pet-sorting.jpg',

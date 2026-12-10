@@ -86,7 +86,7 @@ button.danger { background: var(--fail); }
 .queue-item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; }
 .queue-item h2 { margin: 0; font-size: 1.1rem; }
 @media (max-width: 600px) { .queue-item { grid-template-columns: 1fr; } }
-.review-buttons { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.review-buttons { margin-top: 0.75rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 
 progress { width: 100%; height: 1.1rem; accent-color: var(--accent); }
 table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
