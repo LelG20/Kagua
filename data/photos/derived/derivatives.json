@@ -1,0 +1,14 @@
+{
+  "reused-pet-sorting.jpg": {
+    "from": "pet-sorting.jpg",
+    "change": "Resized to 1200 px and re-saved at JPEG quality 70 (simulates a re-shared photo)"
+  },
+  "edited-hdpe-bales.jpg": {
+    "from": "hdpe-bales.jpg",
+    "change": "Brightened 15%; EXIF set to Software \"Adobe Photoshop 25.0\" and capture date 2026-11-09"
+  },
+  "stale-pet-bales.jpg": {
+    "from": "pet-bales.jpg",
+    "change": "EXIF capture date set to 2026-11-15 (no other change)"
+  }
+}

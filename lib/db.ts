@@ -51,13 +51,14 @@ export async function insertClaim(c: ClaimInput & { photoHash: string; demoCase?
 
 export async function pastClaims(collectorId: string, excludeId: string) {
   const rows = await sql`select claimed_at, weight_kg, lat, lng from claims
-    where collector_id = ${collectorId} and id <> ${excludeId} order by claimed_at`;
+    where collector_id = ${collectorId} and id <> ${excludeId} and demo_case is null order by claimed_at`;
   return rows.map((r) => ({ claimedAt: iso(r.claimed_at), weightKg: Number(r.weight_kg), lat: Number(r.lat), lng: Number(r.lng) }));
 }
 
 export async function similarPhotos(hash: string, excludeId: string): Promise<{ claimId: string; distance: number }[]> {
   // shortcut: full scan of hashes, fine below ~100k claims; move to a BK-tree or pg extension beyond that
-  const rows = await sql`select id, photo_hash from claims where id <> ${excludeId}`;
+  // Demo and eval runs are compared only against real/seeded history, never against each other.
+  const rows = await sql`select id, photo_hash from claims where id <> ${excludeId} and demo_case is null`;
   return rows
     .map((r) => ({ claimId: String(r.id), distance: hamming(hash, String(r.photo_hash)) }))
     .filter((m) => m.distance <= SIMILAR_MAX)

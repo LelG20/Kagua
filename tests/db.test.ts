@@ -42,6 +42,10 @@ describe.skipIf(!live)('db', () => {
   test('similarPhotos finds a near-identical hash', async () => {
     expect(await similarPhotos('00000000000000fe', b.id)).toContainEqual({ claimId: a.id, distance: 1 });
   });
+  test('similarPhotos ignores demo and eval claims', async () => {
+    const d = await insertClaim({ ...base, photoHash: '00000000000000fc', demoCase: 'test-demo' });
+    expect((await similarPhotos('00000000000000fc', b.id)).map((m) => m.claimId)).not.toContain(d.id);
+  });
   test('photo bytes round-trip', async () => {
     expect(await getPhoto(a.id)).toEqual({ bytes: Buffer.from([1, 2, 3]), mime: 'image/jpeg' });
   });
