@@ -4,7 +4,7 @@ import { MATERIALS } from '@/lib/types';
 import { askAboutPhoto, result, type AgentContext } from './common';
 
 const schema = z.object({
-  material: z.enum([...MATERIALS, 'not_waste'] as [string, ...string[]]),
+  material: z.enum(['PET', 'HDPE', 'PP', 'carton', 'metal', 'glass', 'mixed', 'not_waste']),
   contaminationPct: z.number().min(0).max(100),
   confidence: z.number().min(0).max(1),
   notes: z.string(),

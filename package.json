@@ -9,6 +9,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.137",
     "@neondatabase/serverless": "^1.2.2",
     "ai": "^7.1.4",
     "exifr": "^7.1.3",

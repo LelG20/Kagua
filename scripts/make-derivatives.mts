@@ -3,14 +3,14 @@
 // Run: npx tsx scripts/make-derivatives.mts
 import { mkdirSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 import { dHash, hamming, SIMILAR_MAX } from '../lib/tools/phash';
 
 const SRC = 'data/photos', OUT = 'data/photos/derived';
 mkdirSync(OUT, { recursive: true });
 const derivatives: Record<string, { from: string; change: string }> = {};
 
-async function make(name: string, from: string, change: string, img: sharp.Sharp) {
+async function make(name: string, from: string, change: string, img: Sharp) {
   writeFileSync(`${OUT}/${name}`, await img.toBuffer());
   derivatives[name] = { from, change };
 }
