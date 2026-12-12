@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   // Demo cases read their photos from disk at request time.
-  outputFileTracingIncludes: { '/api/demo/*': ['./data/photos/**/*.jpg'] },
+  outputFileTracingIncludes: { '/api/demo/**': ['./data/photos/**/*.jpg'] },
 };
 
 export default nextConfig;
