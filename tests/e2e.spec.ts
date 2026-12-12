@@ -23,3 +23,21 @@ test('the API docs describe the audit endpoint', async ({ page }) => {
   await page.goto('/docs');
   await expect(page.getByText('POST /api/audit').first()).toBeVisible();
 });
+
+test('submitting the form streams a verdict, and "Audit another claim" brings the form back', async ({ page }) => {
+  const agents = ['material', 'forensics', 'weight', 'destination', 'history'];
+  const events = [
+    { type: 'claim', claimId: 'c1', photoUrl: '/api/demo/genuine/photo' },
+    ...agents.map((agent) => ({ type: 'agent', result: { agent, status: 'ok', confidence: 0.9, finding: `${agent} fine`, evidence: [] } })),
+    { type: 'verdict', verdict: { decision: 'approve', reasons: [], summaryEn: 'Approved.', summarySw: 'Imeidhinishwa.' } },
+  ];
+  await page.route('/api/audit', (route) =>
+    route.fulfill({ contentType: 'application/x-ndjson', body: events.map((e) => JSON.stringify(e)).join('\n') + '\n' }));
+  await page.goto('/audit');
+  await page.getByLabel('Photo', { exact: true }).setInputFiles('data/photos/hdpe-bales.jpg');
+  await page.getByRole('button', { name: /Audit this claim/ }).click();
+  await expect(page.getByRole('heading', { name: /^Verdict: Approve/ })).toBeVisible();
+  await expect(page.getByLabel('Collector ID', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Audit another claim' }).click();
+  await expect(page.getByLabel('Collector ID', { exact: true })).toBeVisible();
+});

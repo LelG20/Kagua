@@ -1,0 +1,435 @@
+[
+  {
+    "id": "genuine-hdpe",
+    "set": "eval",
+    "title": "Genuine HDPE bales",
+    "expected": "approve",
+    "actual": "approve",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "ok",
+      "forensics": "warn",
+      "history": "ok",
+      "weight": "ok",
+      "material": "ok"
+    },
+    "findings": [
+      "forensics (warn 0.3): No photo metadata (common for messaging apps)"
+    ]
+  },
+  {
+    "id": "genuine-carton",
+    "set": "eval",
+    "title": "Genuine cardboard truck",
+    "expected": "approve",
+    "actual": "approve",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "ok",
+      "forensics": "warn",
+      "history": "ok",
+      "material": "ok",
+      "weight": "ok"
+    },
+    "findings": [
+      "forensics (warn 0.3): No photo metadata (common for messaging apps)"
+    ]
+  },
+  {
+    "id": "genuine-metal",
+    "set": "eval",
+    "title": "Genuine scrap metal",
+    "expected": "approve",
+    "actual": "approve",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "ok",
+      "forensics": "warn",
+      "history": "ok",
+      "material": "ok",
+      "weight": "ok"
+    },
+    "findings": [
+      "forensics (warn 0.3): No photo metadata (common for messaging apps)"
+    ]
+  },
+  {
+    "id": "genuine-pet-bales",
+    "set": "eval",
+    "title": "Genuine PET bales",
+    "expected": "approve",
+    "actual": "approve",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "ok",
+      "forensics": "warn",
+      "history": "ok",
+      "weight": "ok",
+      "material": "ok"
+    },
+    "findings": [
+      "forensics (warn 0.3): No photo metadata (common for messaging apps)"
+    ]
+  },
+  {
+    "id": "genuine-bodaboda",
+    "set": "eval",
+    "title": "Genuine boda boda load",
+    "expected": "approve",
+    "actual": "review",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "ok",
+      "forensics": "warn",
+      "history": "ok",
+      "weight": "warn",
+      "material": "ok"
+    },
+    "findings": [
+      "forensics (warn 0.3): No photo metadata (common for messaging apps)",
+      "weight (warn 0.6): Claimed weight is slightly above what the photo shows"
+    ]
+  },
+  {
+    "id": "not-waste",
+    "set": "eval",
+    "title": "Photo of a cat",
+    "expected": "reject",
+    "actual": "reject",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "ok",
+      "forensics": "warn",
+      "history": "ok",
+      "material": "fail",
+      "weight": "warn"
+    },
+    "findings": [
+      "forensics (warn 0.3): No photo metadata (common for messaging apps)",
+      "material (fail 0.9): Photo does not show collected recyclables",
+      "weight (warn 0.6): Could not count or estimate the load, so the weight is unchecked"
+    ]
+  },
+  {
+    "id": "incinerator",
+    "set": "eval",
+    "title": "Sent to an incinerator",
+    "expected": "reject",
+    "actual": "reject",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "fail",
+      "forensics": "warn",
+      "history": "ok",
+      "material": "ok",
+      "weight": "ok"
+    },
+    "findings": [
+      "destination (fail 0.9): Destination is a incinerator, not recycling",
+      "forensics (warn 0.3): No photo metadata (common for messaging apps)"
+    ]
+  },
+  {
+    "id": "landfill",
+    "set": "eval",
+    "title": "Dumped at landfill",
+    "expected": "reject",
+    "actual": "reject",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "fail",
+      "forensics": "warn",
+      "history": "ok",
+      "material": "ok",
+      "weight": "ok"
+    },
+    "findings": [
+      "destination (fail 0.9): Destination is a landfill, not recycling",
+      "forensics (warn 0.3): No photo metadata (common for messaging apps)"
+    ]
+  },
+  {
+    "id": "unregistered-facility",
+    "set": "eval",
+    "title": "Unregistered destination",
+    "expected": "reject",
+    "actual": "reject",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "fail",
+      "forensics": "warn",
+      "history": "ok",
+      "material": "ok",
+      "weight": "ok"
+    },
+    "findings": [
+      "destination (fail 0.9): Destination is not a registered facility",
+      "forensics (warn 0.3): No photo metadata (common for messaging apps)"
+    ]
+  },
+  {
+    "id": "material-mismatch",
+    "set": "eval",
+    "title": "Cardboard claimed as PET",
+    "expected": "reject",
+    "actual": "reject",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "ok",
+      "forensics": "warn",
+      "history": "ok",
+      "weight": "ok",
+      "material": "fail"
+    },
+    "findings": [
+      "forensics (warn 0.3): No photo metadata (common for messaging apps)",
+      "material (fail 0.9): Claimed PET but photo shows carton"
+    ]
+  },
+  {
+    "id": "mixed-as-pet",
+    "set": "eval",
+    "title": "Mixed cans and bottles claimed as PET",
+    "expected": "reject",
+    "actual": "reject",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "ok",
+      "forensics": "warn",
+      "history": "ok",
+      "weight": "ok",
+      "material": "fail"
+    },
+    "findings": [
+      "forensics (warn 0.3): No photo metadata (common for messaging apps)",
+      "material (fail 0.9): Claimed PET but photo shows mixed"
+    ]
+  },
+  {
+    "id": "exact-reuse",
+    "set": "eval",
+    "title": "Exact reused photo",
+    "expected": "reject",
+    "actual": "reject",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "ok",
+      "history": "ok",
+      "forensics": "fail",
+      "weight": "ok",
+      "material": "ok"
+    },
+    "findings": [
+      "forensics (fail 0.95): This photo was already used in an earlier claim"
+    ]
+  },
+  {
+    "id": "stale-photo",
+    "set": "eval",
+    "title": "Photo taken weeks earlier",
+    "expected": "review",
+    "actual": "review",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "ok",
+      "forensics": "warn",
+      "history": "ok",
+      "material": "ok",
+      "weight": "ok"
+    },
+    "findings": [
+      "forensics (warn 0.8): Photo was taken 24 days before the claim"
+    ]
+  },
+  {
+    "id": "wrong-recycler",
+    "set": "eval",
+    "title": "Recycler does not take this material",
+    "expected": "review",
+    "actual": "review",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "warn",
+      "forensics": "warn",
+      "history": "ok",
+      "material": "ok",
+      "weight": "ok"
+    },
+    "findings": [
+      "destination (warn 0.6): Sample Recycler A, Kariobangi does not normally take metal",
+      "forensics (warn 0.3): No photo metadata (common for messaging apps)"
+    ]
+  },
+  {
+    "id": "unenrolled",
+    "set": "eval",
+    "title": "Unenrolled collector",
+    "expected": "review",
+    "actual": "review",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "ok",
+      "forensics": "warn",
+      "history": "warn",
+      "weight": "ok",
+      "material": "ok"
+    },
+    "findings": [
+      "forensics (warn 0.3): No photo metadata (common for messaging apps)",
+      "history (warn 0.6): Collector is not enrolled"
+    ]
+  },
+  {
+    "id": "impossible-travel",
+    "set": "eval",
+    "title": "Two places ten minutes apart",
+    "expected": "review",
+    "actual": "review",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "ok",
+      "history": "warn",
+      "forensics": "warn",
+      "material": "ok",
+      "weight": "warn"
+    },
+    "findings": [
+      "history (warn 0.7): Claim location implies travel faster than 60 km/h from the previous claim",
+      "forensics (warn 0.3): No photo metadata (common for messaging apps)",
+      "weight (warn 0.6): Could not count or estimate the load, so the weight is unchecked"
+    ]
+  },
+  {
+    "id": "genuine",
+    "set": "demo",
+    "title": "Genuine jerrycan delivery",
+    "expected": "approve",
+    "actual": "approve",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "ok",
+      "history": "ok",
+      "forensics": "warn",
+      "weight": "ok",
+      "material": "ok"
+    },
+    "findings": [
+      "forensics (warn 0.3): No photo metadata (common for messaging apps)"
+    ]
+  },
+  {
+    "id": "reused-photo",
+    "set": "demo",
+    "title": "Reused photo",
+    "expected": "reject",
+    "actual": "reject",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "ok",
+      "forensics": "fail",
+      "history": "ok",
+      "material": "ok",
+      "weight": "ok"
+    },
+    "findings": [
+      "forensics (fail 0.95): This photo was already used in an earlier claim"
+    ]
+  },
+  {
+    "id": "edited-photo",
+    "set": "demo",
+    "title": "Edited, stale photo",
+    "expected": "review",
+    "actual": "review",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "ok",
+      "history": "ok",
+      "forensics": "warn",
+      "weight": "ok",
+      "material": "ok"
+    },
+    "findings": [
+      "forensics (warn 0.8): Photo was taken 30 days before the claim; Photo was saved by editing software (Adobe Photoshop 25.0)"
+    ]
+  },
+  {
+    "id": "inflated-weight",
+    "set": "demo",
+    "title": "Inflated weight",
+    "expected": "reject",
+    "actual": "reject",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "ok",
+      "forensics": "warn",
+      "history": "ok",
+      "weight": "fail",
+      "material": "ok"
+    },
+    "findings": [
+      "forensics (warn 0.3): No photo metadata (common for messaging apps)",
+      "weight (fail 0.8): Claimed 200 kg is 13.3× what the photo can hold"
+    ]
+  },
+  {
+    "id": "cement-kiln",
+    "set": "demo",
+    "title": "Burnt, not recycled",
+    "expected": "reject",
+    "actual": "reject",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "fail",
+      "forensics": "warn",
+      "history": "ok",
+      "weight": "ok",
+      "material": "ok"
+    },
+    "findings": [
+      "destination (fail 0.9): Destination is a cement_kiln, not recycling",
+      "forensics (warn 0.3): No photo metadata (common for messaging apps)"
+    ]
+  },
+  {
+    "id": "backdated-spike",
+    "set": "demo",
+    "title": "Backdated spike",
+    "expected": "review",
+    "actual": "review",
+    "degraded": false,
+    "attempts": 1,
+    "agents": {
+      "destination": "ok",
+      "forensics": "warn",
+      "history": "warn",
+      "material": "ok",
+      "weight": "ok"
+    },
+    "findings": [
+      "forensics (warn 0.3): No photo metadata (common for messaging apps)",
+      "history (warn 0.8): Claim is dated before the collector enrolled (2026-12-01); Weight is 10.0× this collector's usual load"
+    ]
+  }
+]
