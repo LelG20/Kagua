@@ -20,6 +20,7 @@ vi.mock('@/lib/audit', () => ({ auditClaim }));
 const audit = await import('@/app/api/audit/route');
 const demo = await import('@/app/api/demo/[caseId]/route');
 const photoRoute = await import('@/app/api/photo/[claimId]/route');
+const demoPhoto = await import('@/app/api/demo/[caseId]/photo/route');
 const review = await import('@/app/api/review/[claimId]/route');
 
 const JPEG = readFileSync('data/photos/cans-sacks.jpg');
@@ -144,6 +145,18 @@ describe('GET /api/photo/[claimId]', () => {
   });
   test('missing → 404', async () => {
     expect((await photoRoute.GET(new Request('http://x'), ctx)).status).toBe(404);
+  });
+});
+
+describe('GET /api/demo/[caseId]/photo', () => {
+  const ctx = (caseId: string) => ({ params: Promise.resolve({ caseId }) });
+  test('serves the case photo as JPEG', async () => {
+    const res = await demoPhoto.GET(new Request('http://x'), ctx('genuine'));
+    expect(res.headers.get('content-type')).toBe('image/jpeg');
+    expect(Buffer.from(await res.arrayBuffer()).equals(readFileSync('data/photos/hdpe-bales.jpg'))).toBe(true);
+  });
+  test('an unknown case → 404', async () => {
+    expect((await demoPhoto.GET(new Request('http://x'), ctx('nope'))).status).toBe(404);
   });
 });
 

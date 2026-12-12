@@ -8,8 +8,11 @@ import { ReviewButtons } from './ReviewButtons';
 export default function ReviewPage() {
   return (
     <>
-      <h1>Review queue <SampleBadge /></h1>
-      <p className="lede">Kagua never rejects an uncertain claim on its own. These were sent to a person, with the reasons.</p>
+      <header className="page-head">
+        <p className="eyebrow">Human in the loop <SampleBadge /></p>
+        <h1>Review queue</h1>
+        <p className="lede">Kagua never rejects an uncertain claim on its own. These were sent to a person, with the reasons.</p>
+      </header>
       <Suspense fallback={<p>Loading the queue…</p>}>
         <Queue />
       </Suspense>

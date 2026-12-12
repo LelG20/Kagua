@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { AgentCard } from '@/components/AgentCard';
+import { AGENT_LABEL, AgentCard, STATUS_LABEL } from '@/components/AgentCard';
+import { AgentIcon } from '@/components/AgentIcon';
 import { SampleBadge } from '@/components/SampleBadge';
-import { VerdictBanner } from '@/components/VerdictBanner';
+import { STAMP_LABEL, VerdictBanner } from '@/components/VerdictBanner';
 import { DEMO_CASES } from '@/data/demo-cases';
 import { FACILITIES, getFacility } from '@/lib/tools/facilities';
 import { AGENTS, MATERIALS, type AgentName, type AgentResult, type AuditEvent, type Verdict } from '@/lib/types';
@@ -83,14 +84,18 @@ export function AuditClient() {
   }
 
   const started = running || verdict || error || Object.keys(results).length > 0;
+  const done = Object.keys(results).length;
   return (
     <>
-      <h1>{demo ? demo.title : 'Audit a claim'} <SampleBadge /></h1>
-      {demo && <p className="lede">{demo.story}</p>}
+      <header className="page-head">
+        <p className="eyebrow">{demo ? 'Demo case' : 'Live audit'} <SampleBadge /></p>
+        <h1>{demo ? demo.title : 'Audit a claim'}</h1>
+        {demo && <p className="lede">{demo.story}</p>}
+      </header>
 
       {!demo && (
-        <form className="card claim-form" onSubmit={submit}>
-          <p>Every field is filled with a sample claim; add a photo of collected waste and press Audit. Photos are stored with the claim.</p>
+        <form className="panel claim-form" onSubmit={submit}>
+          <p>Every field holds a sample claim. Add a photo of collected waste and press Audit. The photo is stored with the claim.</p>
           <Field id="photo" label="Photo"><input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required /></Field>
           <Field id="collectorId" label="Collector ID"><input id="collectorId" name="collectorId" defaultValue="sample-amina" required maxLength={64} /></Field>
           <Field id="material" label="Material">
@@ -105,31 +110,60 @@ export function AuditClient() {
               {FACILITIES.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
           </Field>
-          <button type="submit" disabled={running}>{running ? 'Auditing…' : 'Audit'}</button>
+          <button type="submit" className="button" disabled={running}>{running ? 'Auditing…' : 'Audit this claim'}</button>
         </form>
       )}
 
       {error && <p className="error" role="alert">{error}</p>}
 
       {started && (
-        <div className="audit">
-          <aside className="card facts" aria-label="The claim">
-            {photoUrl ? <img src={photoUrl} alt="The photo submitted with this claim" /> : <div className="photo-placeholder">Photo loading…</div>}
-            {facts && (
-              <dl>
-                <dt>Collector</dt><dd>{facts.collectorId}</dd>
-                <dt>Material</dt><dd>{facts.material}</dd>
-                <dt>Weight</dt><dd>{facts.weightKg} kg</dd>
-                <dt>Collected</dt><dd>{new Date(facts.claimedAt).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi' })}</dd>
-                <dt>Destination</dt><dd>{getFacility(facts.destinationFacilityId)?.name ?? `${facts.destinationFacilityId} (not registered)`}</dd>
-              </dl>
-            )}
-          </aside>
-          <div className="agents">
-            {AGENTS.map((a) => <AgentCard key={a} name={a} result={results[a]} />)}
+        <>
+          <ol className="pipeline" aria-label={`${done} of 5 agents reported${verdict ? ', verdict reached' : ''}`}>
+            {AGENTS.map((a) => {
+              const r = results[a];
+              return (
+                <li key={a} className={r?.status ?? 'pending'}>
+                  <span className="node"><AgentIcon name={a} /></span>
+                  <span className="node-label">{AGENT_LABEL[a]}</span>
+                  <span className="node-status">{r ? STATUS_LABEL[r.status] : 'Checking'}</span>
+                </li>
+              );
+            })}
+            <li className={`final ${verdict?.decision ?? 'pending'}`}>
+              <span className="node">⚖</span>
+              <span className="node-label">Policy</span>
+              <span className="node-status">{verdict ? STAMP_LABEL[verdict.decision] : 'Waiting'}</span>
+            </li>
+          </ol>
+
+          <div className="audit">
+            <aside className="panel facts" aria-label="The claim">
+              <div className={`photo-frame ${verdict ? 'decided' : 'scanning'}`}>
+                {photoUrl ? <img src={photoUrl} alt="The photo submitted with this claim" /> : <div className="photo-placeholder">Loading photo…</div>}
+                {!verdict && <span className="scanline" aria-hidden="true" />}
+                {verdict && <span className={`stamp ${verdict.decision}`} aria-hidden="true">{STAMP_LABEL[verdict.decision]}</span>}
+              </div>
+              {facts && (
+                <dl>
+                  <dt>Collector</dt><dd>{facts.collectorId}</dd>
+                  <dt>Material</dt><dd>{facts.material}</dd>
+                  <dt>Weight</dt><dd>{facts.weightKg} kg</dd>
+                  <dt>Collected</dt><dd>{new Date(facts.claimedAt).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi', dateStyle: 'medium', timeStyle: 'short' })}</dd>
+                  <dt>Destination</dt><dd>{getFacility(facts.destinationFacilityId)?.name ?? `${facts.destinationFacilityId} (not registered)`}</dd>
+                </dl>
+              )}
+            </aside>
+            <div className="agents">
+              {AGENTS.map((a) => <AgentCard key={a} name={a} result={results[a]} />)}
+            </div>
           </div>
           {verdict && <VerdictBanner verdict={verdict} />}
-        </div>
+          {verdict && (
+            <p className="after">
+              {demo ? <Link href="/">Try another case</Link> : <Link href="/review">See the review queue</Link>} · <Link href="/docs">Send claims from your own app</Link>
+            </p>
+          )}
+        </>
       )}
     </>
   );

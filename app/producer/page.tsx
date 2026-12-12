@@ -10,10 +10,13 @@ const kg = (n: number) => `${n.toLocaleString('en-KE', { maximumFractionDigits: 
 export default function ProducerPage() {
   return (
     <>
-      <h1>Producer view <SampleBadge /></h1>
-      <p className="lede">
-        What a brand can count towards its EPR obligation: only claims Kagua approved, or that a person approved after review.
-      </p>
+      <header className="page-head">
+        <p className="eyebrow">EPR obligation <SampleBadge /></p>
+        <h1>Producer view</h1>
+        <p className="lede">
+          What a brand can count towards its EPR obligation: only claims Kagua approved, or that a person approved after review.
+        </p>
+      </header>
       <Suspense fallback={<p>Loading totals…</p>}>
         <Totals />
       </Suspense>

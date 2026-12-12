@@ -19,8 +19,11 @@ const STREAM = `{"type":"claim","claimId":"3f0câ€¦","photoUrl":"/api/photo/3f0câ
 export default function DocsPage() {
   return (
     <>
-      <h1>API</h1>
-      <p className="lede">A collection app, a producer scheme or a buying centre can send claims straight to Kagua.</p>
+      <header className="page-head">
+        <p className="eyebrow">For developers</p>
+        <h1>API</h1>
+        <p className="lede">A collection app, a producer scheme or a buying centre can send claims straight to Kagua.</p>
+      </header>
 
       <h2><code>POST /api/audit</code></h2>
       <p>Send the claim as <code>multipart/form-data</code>. The response streams <code>application/x-ndjson</code>: one JSON event per line, agents in the order they finish, the verdict last.</p>
