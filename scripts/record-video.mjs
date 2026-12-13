@@ -1,14 +1,16 @@
 // Records the demo video's screen capture against a running Kagua (default http://localhost:3100).
-// Usage: PW_CHROMIUM=/opt/pw-browsers/chromium node scripts/record-video.mjs
-// Writes docs/submission/video/capture.mp4 (1920x1080, H.264) and scenes.json (scene start times, for narration and captions).
+// Usage: run `python3 scripts/narrate.py voice` first, then PW_CHROMIUM=/opt/pw-browsers/chromium node scripts/record-video.mjs
+// The narration sets the pace: each say() starts the next line of lines.json and the screen holds until it is spoken.
+// Writes docs/submission/video/capture.mp4 (1920x1080, H.264) and marks.json (when each line starts, for narrate.py mix).
 // Frames come from Chrome's screencast and are encoded with the system ffmpeg.
-// Scene 5 submits a real claim and calls Gemini; its claim id is logged so it can be removed afterwards.
+// The live scene submits a real claim and calls Gemini; its claim id is logged so it can be removed afterwards.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:3100';
 const OUT = 'docs/submission/video';
+const LINES = JSON.parse(readFileSync(`${OUT}/lines.json`, 'utf8'));
 const W = 1600, H = 900;
 const FRAMES = `${OUT}/frames`;
 rmSync(FRAMES, { recursive: true, force: true });
@@ -41,10 +43,30 @@ cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
   frames.push({ file, t: metadata.timestamp });
   cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
 });
-await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 1920, maxHeight: 1080 });
-const scenes = [];
-const scene = (name) => { scenes.push({ name, epoch: Date.now() / 1000 }); console.log(`${name}`); };
 const wait = (ms) => page.waitForTimeout(ms);
+
+// Narration timing. marks[i] is when line i starts (epoch seconds); `ends` is when the current line stops speaking.
+const marks = [];
+let ends = 0;
+/** Waits until the current line has been spoken, so the next scene can load while the voice finishes. */
+const finished = async () => { const left = ends - Date.now(); if (left > 0) await wait(left); };
+/** Starts the next line, after a breath once the previous one ends. Warns when the screen made the voice wait. */
+const say = async (breath = 0.45) => {
+  const late = Date.now() - ends;
+  if (marks.length && late > breath * 1000 + 400) console.log(`  line ${marks.length - 1} ran ${(late / 1000).toFixed(1)} s past its voice`);
+  const left = ends + breath * 1000 - Date.now();
+  if (left > 0) await wait(left);
+  const line = LINES[marks.length];
+  marks.push(Date.now() / 1000);
+  ends = Date.now() + line.dur * 1000;
+  console.log(`${marks.length - 1}: ${line.text.slice(0, 60)}`);
+};
+/** Waits until sentence k of the current line starts. */
+const sentence = async (k) => {
+  const left = (marks.at(-1) + LINES[marks.length - 1].sentences[k]) * 1000 - Date.now();
+  if (left > 0) await wait(left);
+};
+
 let mouse = { x: W / 2, y: H / 2 };
 const moveTo = async (x, y, steps = 25) => { await page.mouse.move(x, y, { steps }); mouse = { x, y }; };
 const moveToEl = async (locator, steps = 25) => { const b = await locator.boundingBox(); if (b) await moveTo(b.x + b.width / 2, b.y + b.height / 2, steps); };
@@ -78,12 +100,14 @@ const slide = (html) => page.evaluate((html) => {
   main.innerHTML = html; main.style.minHeight = '100vh'; main.style.display = 'grid'; main.style.alignContent = 'center';
   scrollTo(0, 0);
 }, html);
+/** Reveals one part of the architecture slide, in step with the sentence that explains it. */
+const show = (selector) => page.evaluate((s) => document.querySelectorAll(s).forEach((e) => e.classList.add('on')), selector);
 
 const ARCH = `
 <style>
   .arch { display: grid; grid-template-columns: 1fr 1.45fr 1fr 1fr; gap: 30px; align-items: center; }
-  .arch > * { opacity: 0; animation: rise .6s both; }
-  .arch .col2 { animation-delay: .8s } .arch .col3 { animation-delay: 2.4s } .arch .col4 { animation-delay: 3.6s }
+  .arch > *, .foot { opacity: 0; translate: 0 18px; transition: opacity .6s, translate .6s cubic-bezier(.2,.8,.2,1); }
+  .arch > .on, .foot.on { opacity: 1; translate: 0 0; }
   .box { border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; background: var(--panel-strong); }
   .box h4 { margin: 0 0 8px; font-size: 16px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
   .box p { margin: 0; color: var(--muted); font-size: 20px; line-height: 1.45; }
@@ -92,13 +116,13 @@ const ARCH = `
   .tag { font: 700 14px var(--mono); padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
   .tag.g { color: #0a2b20; background: var(--accent); border-color: var(--accent); }
   .policy { background: var(--accent); color: #0a2b20; } .policy h4 { color: #0a2b20 } .policy p { color: #0a2b20 }
-  .foot { margin-top: 40px; display: flex; gap: 14px; flex-wrap: wrap; opacity: 0; animation: rise .6s 4.6s both; }
+  .foot { margin-top: 40px; display: flex; gap: 14px; flex-wrap: wrap; }
   .chip { border: 1px solid var(--line); border-radius: 999px; padding: 10px 18px; font-size: 18px; color: var(--muted); }
 </style>
 <p class="eyebrow"><span class="dot-live"></span>Architecture</p>
 <h2 class="section-title" style="margin-top:12px; font-size:3.4rem">Tools check, models <em>judge</em>, policy decides</h2>
 <div class="arch">
-  <div class="box"><h4>Claim</h4><p>Photo, collector, material, weight, place, time, destination. From the form or <code>POST /api/audit</code>.</p></div>
+  <div class="box col1"><h4>Claim</h4><p>Photo, collector, material, weight, place, time, destination. From the form or <code>POST /api/audit</code>.</p></div>
   <div class="agents-col col2">
     <div class="ag">Material <span class="tag g">Gemini vision</span></div>
     <div class="ag">Photo forensics <span class="tag">fingerprint · EXIF</span></div>
@@ -125,121 +149,131 @@ const END = `
 </div>`;
 
 try {
-  // 1. Hook: a claim that is burnt, not recycled.
-  scene('1 hook');
+  // Opening: the name and the promise, over the hero.
+  await page.goto(`${BASE}/`);
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 1920, maxHeight: 1080 });
+  while (!frames.length) await wait(20); // marks count from the first frame
+  await say(0);
+  await moveTo(1100, 420, 60);
+  await finished();
+
+  // Hook: a claim that is burnt, not recycled.
   await page.goto(`${BASE}/audit?case=cement-kiln`);
   await label(DEMO_LABEL);
-  await moveTo(560, 420, 10);
+  await say(0.3);
+  await moveTo(560, 420, 20);
   await page.getByRole('heading', { name: /^Verdict/ }).waitFor({ timeout: 90_000 });
-  await wait(2500);
-  await scrollToEl('[aria-label="Destination"]', 140, 1600);
-  await moveToEl(page.getByLabel('Destination', { exact: true }));
-  await wait(3500);
-  await scrollToEl('.verdict', 220, 1400);
-  await wait(3500);
+  await sentence(2);
+  await scrollToEl('[aria-label="Destination"]', 140, 1100);
+  await moveToEl(page.getByLabel('Destination', { exact: true }), 15);
+  await sentence(3);
+  await scrollToEl('.verdict', 220, 1000);
+  await finished();
 
-  // 2. The problem.
-  scene('2 problem');
+  // The problem.
   await page.goto(`${BASE}/`);
   await label('');
-  await moveTo(1100, 380, 40);
-  await wait(7000);
-  await scrollToEl('.essence', 260, 1800);
-  await moveTo(900, 470, 40);
-  await wait(10500);
+  await say(0.5);
+  await moveTo(1000, 420, 30);
+  await sentence(1);
+  await scrollToEl('.essence', 260, 1400);
+  await moveTo(900, 470, 30);
+  await sentence(3);
+  await scrollToEl('.showcase', 140, 1400);
 
-  // 3. Five specialists.
-  scene('3 specialists');
-  await scrollToEl('.showcase', 140, 1600);
-  await moveTo(500, 450, 30);
-  await scrollToEl('.panel-stack', 120, 1200);
-  // Each card stays lit for as long as its sentence takes to say.
-  const dwell = [2700, 5000, 7300, 2400, 3800];
+  // Five specialists, one card per sentence.
+  await say();
+  await scrollToEl('.panel-stack', 120, 1100);
   const cards = await page.locator('.stack li').all();
-  for (const [i, card] of cards.entries()) { await moveToEl(card, 14); scene(`3.${i + 1} card`); await wait(dwell[i]); }
-  await moveTo(1450, 300, 20);
-  await wait(2200);
+  // Light each card just as its line starts.
+  for (const card of cards) { await finished(); await moveToEl(card, 10); await say(0.3); }
+  await finished();
+  await moveTo(1450, 300, 15);
+  await say(0.3);
+  await finished();
 
-  // 4. Architecture.
-  scene('4 architecture');
+  // Architecture, revealed sentence by sentence.
   await slide(ARCH);
+  await say(0.5);
+  await show('.col1'); await wait(500); await show('.col2');
   await moveTo(1400, 780, 30);
-  await wait(25500);
+  await sentence(1); await show('.foot');
+  await sentence(2); await show('.col3');
+  await sentence(4); await show('.col4');
+  await finished();
 
-  // 5. A live claim from the form.
-  scene('5 live');
+  // A live claim from the form.
   await page.goto(`${BASE}/audit`);
   await label('Live run · Gemini 3.5 Flash-Lite');
-  await moveToEl(page.locator('.dropzone'), 25);
+  await say(0.5);
+  await moveToEl(page.locator('.dropzone'), 15);
   await page.getByLabel('Photo', { exact: true }).setInputFiles('data/photos/carton-bales.jpg');
-  await wait(1200);
+  await wait(500);
   const typeInto = async (name, value) => {
     const f = page.getByLabel(name, { exact: true });
-    await moveToEl(f, 12); await f.click(); await f.fill(''); await f.pressSequentially(value, { delay: 55 });
+    await moveToEl(f, 8); await f.click(); await f.fill(''); await f.pressSequentially(value, { delay: 30 });
   };
   await typeInto('Collector ID', 'sample-wanjiru');
-  await moveToEl(page.getByLabel('Material', { exact: true }), 12);
+  await moveToEl(page.getByLabel('Material', { exact: true }), 8);
   await page.getByLabel('Material', { exact: true }).selectOption('carton');
   await typeInto('Weight (kg)', '2000');
   await typeInto('Latitude', '-1.3086');
   await typeInto('Longitude', '36.8507');
-  await moveToEl(page.getByLabel('Destination', { exact: true }), 12);
+  await moveToEl(page.getByLabel('Destination', { exact: true }), 8);
   await page.getByLabel('Destination', { exact: true }).selectOption('rec-industrial-area');
-  await wait(900);
   const submit = page.getByRole('button', { name: /Audit this claim/ });
-  await moveToEl(submit, 15);
+  await moveToEl(submit, 10);
   const claimEvent = page.waitForResponse((r) => r.url().endsWith('/api/audit')).then((r) => r.text()).catch(() => '');
   const started = Date.now();
   await submit.click();
   await page.getByRole('heading', { name: /^Verdict/ }).waitFor({ timeout: 120_000 });
-  console.log(`live audit took ${((Date.now() - started) / 1000).toFixed(1)} s`);
+  console.log(`  live audit took ${((Date.now() - started) / 1000).toFixed(1)} s`);
   const claimLine = (await claimEvent).split('\n').find((l) => l.includes('"claim"'));
-  if (claimLine) console.log('live claim id:', JSON.parse(claimLine).claimId);
-  await wait(2000);
-  await scrollToEl('.verdict', 260, 1400);
-  await moveToEl(page.locator('.verdict h2'), 20);
-  await wait(6000);
+  if (claimLine) console.log('  live claim id:', JSON.parse(claimLine).claimId);
+  await sentence(5);
+  await scrollToEl('.verdict', 260, 1000);
+  await moveToEl(page.locator('.verdict h2'), 15);
+  await finished();
 
-  // 6. Fraud, and people in the loop.
-  scene('6 fraud and review');
+  // Fraud, and people in the loop.
   await page.goto(`${BASE}/audit?case=inflated-weight`);
   await label(DEMO_LABEL);
+  await say(0.3);
   await page.getByRole('heading', { name: /^Verdict/ }).waitFor({ timeout: 90_000 });
-  await scrollToEl('[aria-label="Weight"]', 160, 1300);
-  await moveToEl(page.getByLabel('Weight', { exact: true }), 20);
-  await wait(5500);
+  await scrollToEl('[aria-label="Weight"]', 160, 1000);
+  await moveToEl(page.getByLabel('Weight', { exact: true }), 15);
+  await sentence(2);
   await page.goto(`${BASE}/review`);
   await label('Sample data');
-  await moveTo(900, 420, 30);
-  await wait(2500);
-  await scrollTo(380, 2200);
-  await wait(4500);
+  await moveTo(900, 420, 20);
+  await sentence(3);
+  await scrollTo(380, 1600);
+  await finished();
 
-  // 7. Evidence.
-  scene('7 evidence');
+  // Evidence.
   await page.goto(`${BASE}/`);
   await label('');
   await scrollToEl('.evidence-band', 40, 10);
-  await wait(600);
+  await say(0.3);
   await moveTo(400, 500, 30);
-  await wait(9000);
+  await sentence(3);
   await page.goto(`${BASE}/producer`);
   await label('Sample data');
-  await moveTo(700, 380, 30);
-  await wait(7000);
+  await moveTo(700, 380, 25);
+  await finished();
 
-  // 8. Close.
-  scene('8 close');
+  // Close: the API, then the end card in silence.
   await page.goto(`${BASE}/docs`);
   await label('');
-  await moveTo(800, 400, 30);
-  await scrollTo(260, 2000);
-  await wait(3000);
-  await page.goto(`${BASE}/`);
+  await say(0.3);
+  await moveTo(800, 400, 20);
+  await scrollTo(260, 1600);
+  await finished();
+  await wait(300);
   await slide(END);
   await moveTo(W - 120, H - 120, 30);
-  await wait(8000);
-  scene('end');
+  await wait(3500);
+  if (marks.length !== LINES.length) throw new Error(`said ${marks.length} of ${LINES.length} lines: add or remove say() calls`);
 } finally {
   await cdp.send('Page.stopScreencast').catch(() => {});
   await context.close();
@@ -251,6 +285,6 @@ try {
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', `${FRAMES}/list.txt`,
     '-vf', 'fps=30,scale=1920:1080:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', `${OUT}/capture.mp4`]);
   const t0 = frames[0].t;
-  writeFileSync(`${OUT}/scenes.json`, JSON.stringify(scenes.map((sc) => ({ name: sc.name, at: +(sc.epoch - t0).toFixed(1) })), null, 2));
+  writeFileSync(`${OUT}/marks.json`, JSON.stringify(marks.map((m) => +(m - t0).toFixed(2))));
   console.log(`${frames.length} frames, ${(end - t0).toFixed(1)} s`);
 }
