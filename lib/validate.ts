@@ -20,7 +20,14 @@ const fieldsSchema = z.object({
   claimedAt: z.string().refine((s) => !Number.isNaN(Date.parse(s)), 'Not a date').transform((s) => new Date(s).toISOString()),
   destinationFacilityId: z.string().trim().min(1).max(64),
   destinationNote: z.string().trim().max(500).optional(),
-});
+  deviceLat: z.coerce.number().min(-90).max(90).optional(),
+  deviceLng: z.coerce.number().min(-180).max(180).optional(),
+  deviceAccuracyM: z.coerce.number().min(0).max(100_000).optional(),
+})
+  .refine((d) => new Set([d.deviceLat, d.deviceLng, d.deviceAccuracyM].map((v) => v === undefined)).size === 1,
+    { message: 'Send deviceLat, deviceLng and deviceAccuracyM together', path: ['deviceLat'] })
+  .transform(({ deviceLat, deviceLng, deviceAccuracyM, ...rest }) =>
+    deviceLat === undefined ? rest : { ...rest, device: { lat: deviceLat, lng: deviceLng!, accuracyM: deviceAccuracyM! } });
 
 type Parsed = { ok: true; input: Omit<ClaimInput, 'photo' | 'photoMime'>; photo: File } | { ok: false; error: string };
 

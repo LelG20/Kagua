@@ -16,10 +16,12 @@ export interface ClaimInput {
   claimedAt: string; // ISO
   destinationFacilityId: string;
   destinationNote?: string;
+  /** Where the sender's device was when the claim was sent, if they allowed it. A signal, not proof: a client can fake it. */
+  device?: { lat: number; lng: number; accuracyM: number };
   photo: Buffer;
   photoMime: PhotoMime;
 }
-export interface StoredClaim extends Omit<ClaimInput, 'photo'> { id: string; photoHash: string }
+export interface StoredClaim extends Omit<ClaimInput, 'photo'> { id: string; photoHash: string; submittedAt?: string }
 export type AuditEvent =
   | { type: 'claim'; claimId: string; photoUrl: string }
   | { type: 'agent'; result: AgentResult }

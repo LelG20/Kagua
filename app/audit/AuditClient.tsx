@@ -2,13 +2,15 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AGENT_LABEL, AGENT_ROLE, AgentCard, STATUS_LABEL } from '@/components/AgentCard';
 import { AgentIcon } from '@/components/AgentIcon';
+import { PlaceSearch, type Place } from '@/components/PlaceSearch';
 import { SampleBadge } from '@/components/SampleBadge';
 import { STAMP_LABEL, VerdictBanner } from '@/components/VerdictBanner';
 import { DEMO_CASES } from '@/data/demo-cases';
 import { FACILITIES, getFacility } from '@/lib/tools/facilities';
+import { haversineKm } from '@/lib/tools/history';
 import { AGENTS, MATERIALS, type AgentName, type AgentResult, type AuditEvent, type Verdict } from '@/lib/types';
 
 interface Facts { collectorId: string; material: string; weightKg: number; claimedAt: string; destinationFacilityId: string }
@@ -34,12 +36,30 @@ function Field({ id, label, children }: { id: string; label: string; children: R
 
 const FACILITY_TYPE = { recycler: 'Registered recycler', cement_kiln: 'Cement kiln', landfill: 'Landfill', incinerator: 'Incinerator' } as const;
 
-function ClaimForm({ onSubmit }: { onSubmit: (ev: React.FormEvent<HTMLFormElement>) => void }) {
+interface Device { lat: number; lng: number; accuracyM: number }
+const SAMPLE_PLACE: Place = { label: 'Kariobangi North, Nairobi (sample)', lat: -1.2526, lng: 36.8812 };
+
+/** The phone's location, or null if the sender says no or it takes too long. A recent fix is reused. */
+function whereAmI(): Promise<Device | null> {
+  return new Promise((done) => {
+    if (!navigator.geolocation) return done(null);
+    const t = setTimeout(() => done(null), 12_000); // also covers a permission prompt left unanswered
+    navigator.geolocation.getCurrentPosition(
+      (p) => { clearTimeout(t); done({ lat: p.coords.latitude, lng: p.coords.longitude, accuracyM: p.coords.accuracy }); },
+      () => { clearTimeout(t); done(null); },
+      { timeout: 10_000, maximumAge: 60_000, enableHighAccuracy: true },
+    );
+  });
+}
+
+function ClaimForm({ onSubmit }: { onSubmit: (form: FormData) => void }) {
   const [preview, setPreview] = useState<string>();
   const [photoName, setPhotoName] = useState('');
   const [dragging, setDragging] = useState(false);
-  const [where, setWhere] = useState({ lat: '-1.2526', lng: '36.8812' });
+  const [place, setPlace] = useState<Place | null>(SAMPLE_PLACE);
+  const [device, setDevice] = useState<Device | null>(null);
   const [locating, setLocating] = useState(false);
+  const asked = useRef(false);
   const [destId, setDestId] = useState('rec-kariobangi');
   const dest = getFacility(destId);
 
@@ -52,18 +72,38 @@ function ClaimForm({ onSubmit }: { onSubmit: (ev: React.FormEvent<HTMLFormElemen
     setPreview(file ? URL.createObjectURL(file) : undefined);
   }
 
-  function locate() {
+  async function locate() {
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (p) => { setWhere({ lat: p.coords.latitude.toFixed(5), lng: p.coords.longitude.toFixed(5) }); setLocating(false); },
-      () => setLocating(false),
-      { timeout: 10_000 },
-    );
+    const d = await whereAmI();
+    setLocating(false);
+    if (d) { setDevice(d); setPlace({ label: `My current location (±${Math.round(d.accuracyM)} m)`, lat: d.lat, lng: d.lng }); }
   }
+
+  /** Asked once, when the sender starts searching: it ranks nearby places first and lets the form show the distance. */
+  async function askOnce() {
+    if (asked.current) return;
+    asked.current = true;
+    const d = await whereAmI();
+    if (d) setDevice(d);
+  }
+
+  async function send(ev: React.FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    const form = new FormData(ev.currentTarget);
+    const d = await whereAmI(); // fresh at sending time: this is what the forensics agent compares
+    if (d) {
+      setDevice(d);
+      form.set('deviceLat', String(d.lat)); form.set('deviceLng', String(d.lng)); form.set('deviceAccuracyM', String(Math.round(d.accuracyM)));
+    }
+    onSubmit(form);
+  }
+
+  const km = place && device ? haversineKm(device, place) : null;
+  const near = km !== null && device && km <= 2 + device.accuracyM / 1000;
 
   return (
     <div className="intake">
-      <form className="docket" onSubmit={onSubmit}>
+      <form className="docket" onSubmit={send}>
         <div className="docket-photo">
           <div className="step-label"><span aria-hidden="true">01</span><label htmlFor="photo">Photo</label></div>
           <div className={`dropzone${dragging ? ' dragging' : ''}${preview ? ' has-photo' : ''}`}
@@ -102,14 +142,24 @@ function ClaimForm({ onSubmit }: { onSubmit: (ev: React.FormEvent<HTMLFormElemen
 
           <fieldset>
             <legend className="step-label"><span aria-hidden="true">03</span>Where and when</legend>
+            <Field id="place" label="Place of collection">
+              <PlaceSearch id="place" value={place} onChange={setPlace} near={device ?? undefined} onFocus={askOnce} />
+            </Field>
+            <input type="hidden" name="lat" value={place?.lat ?? ''} />
+            <input type="hidden" name="lng" value={place?.lng ?? ''} />
+            <div className="place-tools">
+              <button type="button" className="link-button" onClick={locate} disabled={locating}>
+                {locating ? 'Finding you…' : '⌖ Use my current location'}
+              </button>
+              {km !== null && (
+                <p className="dest-note"><span className={`dot ${near ? 'ok' : 'warn'}`} />
+                  {km < 10 ? km.toFixed(1) : Math.round(km)} km from you now{near ? '' : ' · far from the place you chose, so a person may check it'}
+                </p>
+              )}
+            </div>
             <div className="row">
-              <Field id="lat" label="Latitude"><input id="lat" name="lat" type="number" step="any" min="-90" max="90" value={where.lat} onChange={(e) => setWhere({ ...where, lat: e.target.value })} required /></Field>
-              <Field id="lng" label="Longitude"><input id="lng" name="lng" type="number" step="any" min="-180" max="180" value={where.lng} onChange={(e) => setWhere({ ...where, lng: e.target.value })} required /></Field>
               <Field id="claimedAt" label="Collected at"><input id="claimedAt" name="claimedAt" type="datetime-local" defaultValue={localNow()} required /></Field>
             </div>
-            <button type="button" className="link-button" onClick={locate} disabled={locating}>
-              {locating ? 'Finding you…' : '⌖ Use my current location'}
-            </button>
           </fieldset>
 
           <fieldset>
@@ -124,7 +174,8 @@ function ClaimForm({ onSubmit }: { onSubmit: (ev: React.FormEvent<HTMLFormElemen
 
           <div className="submit-row">
             <button type="submit" className="button big">Audit this claim <span aria-hidden="true">→</span></button>
-            <p className="muted">Every field holds a sample claim. The photo is stored with it. Takes about 20 seconds.</p>
+            <p className="muted">Every field holds a sample claim. The photo is stored with it. Takes about 20 seconds.
+              When you send, Kagua asks for your device&apos;s location and compares it with the place you chose; it is kept with the claim as evidence.</p>
           </div>
         </div>
       </form>
@@ -188,9 +239,7 @@ export function AuditClient() {
 
   if (caseId && !demo) return <p>There is no demo case called “{caseId}”. <Link href="/">See the cases</Link>.</p>;
 
-  async function submit(ev: React.FormEvent<HTMLFormElement>) {
-    ev.preventDefault();
-    const form = new FormData(ev.currentTarget);
+  async function submit(form: FormData) {
     form.set('claimedAt', new Date(String(form.get('claimedAt'))).toISOString());
     setFacts({
       collectorId: String(form.get('collectorId')), material: String(form.get('material')), weightKg: Number(form.get('weightKg')),

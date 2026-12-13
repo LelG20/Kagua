@@ -326,7 +326,17 @@ main > section + section { margin-top: 7rem; }
 .link-button:hover { transform: none; box-shadow: none; text-decoration: underline; }
 .dest-note { margin: 0.55rem 0 0; font: 0.8rem var(--mono); color: var(--muted); display: flex; align-items: center; gap: 0.5rem; }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.dot.ok { background: var(--ok); box-shadow: 0 0 10px var(--ok); } .dot.fail { background: var(--fail); box-shadow: 0 0 10px var(--fail); }
+.dot.ok { background: var(--ok); box-shadow: 0 0 10px var(--ok); } .dot.fail { background: var(--fail); box-shadow: 0 0 10px var(--fail); } .dot.warn { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+/* Place search: a combobox in the docket's input style */
+.place-search { position: relative; }
+.place-list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 0.35rem; list-style: none; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-deep); box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.9); }
+.place-list [role='option'] { padding: 0.55rem 0.65rem; border-radius: 8px; cursor: pointer; font-size: 0.9rem; line-height: 1.35; }
+.place-list [role='option'] span { color: var(--muted); font-size: 0.82rem; }
+.place-list [aria-selected='true'] { background: rgba(181, 244, 107, 0.12); }
+.place-attribution { padding: 0.35rem 0.65rem 0.15rem; text-align: right; font: 500 0.72rem Roboto, Arial, sans-serif; color: var(--muted); }
+.place-message { margin: 0.45rem 0 0; font-size: 0.82rem; color: var(--muted); }
+.place-tools { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.2rem; margin-bottom: 0.75rem; }
+.place-tools .dest-note { margin: 0; }
 .submit-row { display: grid; gap: 0.6rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
 .submit-row p { margin: 0; font-size: 0.84rem; }
 .button.big { justify-self: start; font-size: 1.05rem; padding: 0.95rem 1.7rem; }

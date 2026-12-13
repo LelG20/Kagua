@@ -13,7 +13,7 @@ const fromBytea = (v: unknown) =>
 // Claim ids are uuids; anything else is not found rather than a Postgres error.
 const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 
-const CLAIM_COLS = 'id, collector_id, material, weight_kg, lat, lng, claimed_at, destination_facility_id, destination_note, photo_mime, photo_hash';
+const CLAIM_COLS = 'id, collector_id, material, weight_kg, lat, lng, claimed_at, destination_facility_id, destination_note, photo_mime, photo_hash, device_lat, device_lng, device_accuracy_m, created_at';
 
 function toClaim(r: Row): StoredClaim {
   return {
@@ -28,6 +28,8 @@ function toClaim(r: Row): StoredClaim {
     ...(r.destination_note ? { destinationNote: String(r.destination_note) } : {}),
     photoMime: r.photo_mime as PhotoMime,
     photoHash: String(r.photo_hash),
+    ...(r.device_lat != null ? { device: { lat: Number(r.device_lat), lng: Number(r.device_lng), accuracyM: Number(r.device_accuracy_m) } } : {}),
+    ...(r.created_at ? { submittedAt: iso(r.created_at) } : {}),
   };
 }
 
@@ -44,10 +46,11 @@ export async function getCollector(id: string): Promise<{ id: string; displayNam
 export async function insertClaim(c: ClaimInput & { photoHash: string; demoCase?: string; isSample?: boolean }): Promise<StoredClaim> {
   const rows = await sql.query(
     `insert into claims (collector_id, material, weight_kg, lat, lng, claimed_at, destination_facility_id, destination_note,
-       photo, photo_mime, photo_hash, demo_case, is_sample)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9::bytea,$10,$11,$12,$13) returning ${CLAIM_COLS}`,
+       photo, photo_mime, photo_hash, demo_case, is_sample, device_lat, device_lng, device_accuracy_m)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9::bytea,$10,$11,$12,$13,$14,$15,$16) returning ${CLAIM_COLS}`,
     [c.collectorId, c.material, c.weightKg, c.lat, c.lng, c.claimedAt, c.destinationFacilityId, c.destinationNote ?? null,
-     toBytea(c.photo), c.photoMime, c.photoHash, c.demoCase ?? null, c.isSample ?? true],
+     toBytea(c.photo), c.photoMime, c.photoHash, c.demoCase ?? null, c.isSample ?? true,
+     c.device?.lat ?? null, c.device?.lng ?? null, c.device?.accuracyM ?? null],
   );
   return toClaim(rows[0]);
 }

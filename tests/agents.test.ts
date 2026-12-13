@@ -16,6 +16,7 @@ vi.mock('@/lib/db', () => ({
 
 const { auditClaim } = await import('@/lib/audit');
 const { summarize } = await import('@/lib/agents/lead');
+const { checkDevice } = await import('@/lib/agents/forensics');
 
 const usage = {
   inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
@@ -119,4 +120,28 @@ test('lead falls back to reasons when the model throws', async () => {
   const broken = new MockLanguageModelV4({ doGenerate: async () => { throw new Error('down'); } });
   const v = await summarize([], 'reject', ['reused photo'], broken);
   expect(v).toEqual({ decision: 'reject', reasons: ['reused photo'], summaryEn: 'reused photo', summarySw: 'reused photo' });
+});
+
+describe('checkDevice (forensics)', () => {
+  const base = { id: 'c', collectorId: 'a', material: 'PET' as const, weightKg: 10, lat: -1.2526, lng: 36.8812,
+    claimedAt: '2026-12-13T08:00:00Z', submittedAt: '2026-12-13T09:00:00Z', destinationFacilityId: 'x', photoMime: 'image/jpeg' as const, photoHash: '0' };
+
+  test('no device location is noted, not flagged', () => {
+    expect(checkDevice(base)).toEqual({ note: 'Device location not shared' });
+  });
+  test('a phone 0.5 km away passes', () => {
+    expect(checkDevice({ ...base, device: { lat: -1.2571, lng: 36.8812, accuracyM: 20 } }).issue).toBeUndefined();
+  });
+  test('a phone 20 km away within the same visit is credible doubt (sends to review)', () => {
+    const r = checkDevice({ ...base, device: { lat: -1.0726, lng: 36.8812, accuracyM: 20 } });
+    expect(r.issue?.conf).toBeGreaterThanOrEqual(0.5);
+    expect(r.issue?.finding).toContain('20 km');
+  });
+  test('sent the next day from 20 km away is only noted at low confidence', () => {
+    const r = checkDevice({ ...base, submittedAt: '2026-12-14T09:00:00Z', device: { lat: -1.0726, lng: 36.8812, accuracyM: 20 } });
+    expect(r.issue?.conf).toBeLessThan(0.5);
+  });
+  test('a vague fix (laptop, 8 km accuracy) is not compared', () => {
+    expect(checkDevice({ ...base, device: { lat: -1.0726, lng: 36.8812, accuracyM: 8000 } }).issue).toBeUndefined();
+  });
 });

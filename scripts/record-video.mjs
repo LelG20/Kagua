@@ -18,7 +18,9 @@ mkdirSync(FRAMES, { recursive: true });
 
 const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
 // 1600x900 CSS pixels rendered at 1.2x gives native 1920x1080 frames.
-const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1.2 });
+const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1.2,
+  // The live claim's phone is at the Industrial Area collection point, so the device check has something to confirm.
+  permissions: ['geolocation'], geolocation: { latitude: -1.3086, longitude: 36.8507, accuracy: 25 } });
 
 // A visible cursor (headless Chromium draws none) and a corner label for honesty notes.
 await context.addInitScript(() => {
@@ -217,8 +219,13 @@ try {
   await moveToEl(page.getByLabel('Material', { exact: true }), 8);
   await page.getByLabel('Material', { exact: true }).selectOption('carton');
   await typeInto('Weight (kg)', '2000');
-  await typeInto('Latitude', '-1.3086');
-  await typeInto('Longitude', '36.8507');
+  // The place search needs GOOGLE_MAPS_API_KEY on the server; the browser shares a location near the recycler.
+  const place = page.getByRole('combobox', { name: 'Place of collection' });
+  await moveToEl(place, 8); await place.click(); await place.fill(''); await place.pressSequentially('Industrial Area', { delay: 30 });
+  const firstPlace = page.locator('.place-list [role=option]').first();
+  await firstPlace.waitFor({ timeout: 10_000 });
+  await moveToEl(firstPlace, 8); await firstPlace.click();
+  await page.getByText(/km from you now/).waitFor({ timeout: 10_000 });
   await moveToEl(page.getByLabel('Destination', { exact: true }), 8);
   await page.getByLabel('Destination', { exact: true }).selectOption('rec-industrial-area');
   const submit = page.getByRole('button', { name: /Audit this claim/ });

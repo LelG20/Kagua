@@ -38,11 +38,15 @@ export default function DocsPage() {
           <tr><th scope="row"><code>claimedAt</code></th><td>ISO 8601 date and time</td></tr>
           <tr><th scope="row"><code>destinationFacilityId</code></th><td>One of {FACILITIES.map((f) => <code key={f.id}>{f.id} </code>)} (sample registry)</td></tr>
           <tr><th scope="row"><code>destinationNote</code></th><td>Optional, up to 500 characters</td></tr>
+          <tr><th scope="row"><code>deviceLat</code>, <code>deviceLng</code>, <code>deviceAccuracyM</code></th><td>Optional, all three together: where the sender&apos;s device was when it sent the claim. The forensics agent compares it with <code>lat</code>, <code>lng</code>. A client can fake it, so it adds doubt when far away but never proves a claim.</td></tr>
         </tbody>
       </table>
       <pre><code>{CURL}</code></pre>
       <pre><code>{STREAM}</code></pre>
       <p>Errors: <code>400 {'{"error": "…"}'}</code> for an invalid claim (nothing is stored); <code>429</code> after 10 audits per address per hour. If the audit fails part-way, the stream ends with <code>{'{"type":"error","message":"…"}'}</code>. An agent whose model is unavailable reports a warning, so the claim goes to a person instead of passing.</p>
+
+      <h2><code>GET /api/places</code></h2>
+      <p>The form&apos;s place search, backed by Google Places (Kenya only). <code>?q=text&amp;session=token</code> returns suggestions; <code>?id=placeId&amp;session=token</code> returns that place&apos;s <code>lat</code> and <code>lng</code>. Use one random session token per search, ending with the lookup. Limited to 300 requests per address per hour; <code>503</code> when the server has no Maps key.</p>
 
       <h2><code>GET /api/demo/:caseId</code></h2>
       <p>Replays one of the six demo cases in the same event format.</p>

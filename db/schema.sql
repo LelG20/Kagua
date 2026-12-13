@@ -6,3 +6,5 @@ create table if not exists demo_cache (case_id text primary key, events jsonb no
 create table if not exists rate_limits (ip text not null, window_start timestamptz not null, count int not null, primary key (ip, window_start));
 -- An unknown collector is an audit finding (history agent), not an input error, so no foreign key.
 alter table claims drop constraint if exists claims_collector_id_fkey;
+-- Where the sender's device was when the claim was sent (optional, compared with the claimed place by the forensics agent).
+alter table claims add column if not exists device_lat double precision, add column if not exists device_lng double precision, add column if not exists device_accuracy_m real;
