@@ -38,3 +38,4 @@ playwright-report/
 
 # demo video renders (large; shared outside git)
 docs/submission/video/
+__pycache__/
