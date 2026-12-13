@@ -1,0 +1,155 @@
+1
+00:00:00,400 --> 00:00:04,869
+This claim says fifteen hundred kilos of PET bales were recycled.
+
+2
+00:00:04,919 --> 00:00:08,566
+The bales are real, and the weight is plausible.
+
+3
+00:00:08,616 --> 00:00:12,674
+But they went to a cement kiln, to be burnt.
+
+4
+00:00:12,724 --> 00:00:15,550
+Kagua rejects it, and shows exactly why.
+
+5
+00:00:16,300 --> 00:00:22,734
+Since 2024, Kenya's Extended Producer Responsibility rules make brands pay for collecting and recycling their packaging.
+
+6
+00:00:22,784 --> 00:00:24,761
+That money moves on claims:
+
+7
+00:00:24,811 --> 00:00:28,003
+a photo, a weight, a place, a destination.
+
+8
+00:00:28,053 --> 00:00:34,082
+Reused photos, inflated weights and plastic burnt in kilns all look the same on paper.
+
+9
+00:00:34,132 --> 00:00:39,350
+Kagua is an AI auditor that inspects every claim before anyone is paid.
+
+10
+00:00:40,100 --> 00:00:44,450
+Every claim goes to five specialists at once.
+
+11
+00:00:44,500 --> 00:00:47,650
+Material reads the photo with Gemini.
+
+12
+00:00:47,700 --> 00:00:53,850
+Forensics fingerprints it against every earlier claim and checks its metadata.
+
+13
+00:00:53,900 --> 00:01:02,150
+Weight counts the sacks and bales and asks whether that load could weigh what is claimed.
+
+14
+00:01:02,200 --> 00:01:05,550
+Destination checks the facility registry.
+
+15
+00:01:05,600 --> 00:01:08,450
+History checks the collector's own past.
+
+16
+00:01:08,500 --> 00:01:11,650
+Each one returns evidence, not just a score.
+
+17
+00:01:12,400 --> 00:01:19,970
+Under the hood, each agent pairs a deterministic tool with a model call only where judgement is needed.
+
+18
+00:01:20,020 --> 00:01:24,203
+They run in parallel and stream results as they finish.
+
+19
+00:01:24,253 --> 00:01:27,167
+A fixed policy decides, not the model:
+
+20
+00:01:27,217 --> 00:01:33,940
+a confident fail rejects, credible doubt goes to a person, and only a clean sweep approves.
+
+21
+00:01:33,990 --> 00:01:37,750
+Then Gemini explains the verdict in English and Kiswahili.
+
+22
+00:01:38,500 --> 00:01:41,033
+A live claim from the form:
+
+23
+00:01:41,083 --> 00:01:45,337
+two tonnes of cardboard to a recycler in Industrial Area.
+
+24
+00:01:45,387 --> 00:01:47,489
+The agents report within seconds.
+
+25
+00:01:47,539 --> 00:01:52,224
+The material matches, the weight fits, and the recycler takes carton.
+
+26
+00:01:52,274 --> 00:01:56,098
+No photo metadata, so forensics notes it without blocking.
+
+27
+00:01:56,148 --> 00:01:58,250
+Approved, in English and Kiswahili.
+
+28
+00:01:59,000 --> 00:02:04,336
+One shopping bag of bottles and cans, claimed as two hundred kilos:
+
+29
+00:02:04,386 --> 00:02:05,683
+rejected on weight.
+
+30
+00:02:05,733 --> 00:02:14,210
+And when Kagua isn't sure, like a backdated claim or an edited photo, it never rejects on its own.
+
+31
+00:02:14,260 --> 00:02:18,250
+The claim goes to a person, with the reasons.
+
+32
+00:02:19,000 --> 00:02:25,713
+On sixteen labelled claims it had never seen, written down before any run, Kagua decided fifteen correctly.
+
+33
+00:02:25,763 --> 00:02:28,498
+No fraud approved, no genuine claim rejected;
+
+34
+00:02:28,548 --> 00:02:31,283
+the one miss went to a person.
+
+35
+00:02:31,333 --> 00:02:35,261
+A small sample, so read it as a sanity check.
+
+36
+00:02:35,311 --> 00:02:37,250
+Producers count only verified kilos.
+
+37
+00:02:38,000 --> 00:02:44,458
+Collection apps and buying centres can send claims straight to the API.
+
+38
+00:02:44,508 --> 00:02:47,169
+Kagua means "inspect" in Kiswahili.
+
+39
+00:02:47,219 --> 00:02:52,050
+Every recycling claim, inspected before a shilling is paid.

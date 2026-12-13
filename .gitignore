@@ -35,3 +35,6 @@ yarn-debug.log*
 yarn-error.log*
 test-results/
 playwright-report/
+
+# demo video renders (large; shared outside git)
+docs/submission/video/
