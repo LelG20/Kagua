@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
-import { Fraunces, Inter, JetBrains_Mono } from 'next/font/google';
+import { JetBrains_Mono, Manrope } from 'next/font/google';
 import Link from 'next/link';
+import { CursorGlow } from '@/components/CursorGlow';
+import { Reveal } from '@/components/Reveal';
 import './globals.css';
 
-const display = Fraunces({ subsets: ['latin'], variable: '--font-display', axes: ['opsz'] });
-const sans = Inter({ subsets: ['latin'], variable: '--font-sans' });
+const sans = Manrope({ subsets: ['latin'], variable: '--font-sans' });
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' });
 
 export const metadata: Metadata = {
@@ -14,16 +15,18 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <body>
+        <CursorGlow />
+        <Reveal />
         <a className="skip" href="#main">Skip to content</a>
         <header className="topbar">
           <nav aria-label="Main">
             <Link href="/" className="brand"><span className="brand-mark" aria-hidden="true" />Kagua</Link>
-            <Link href="/audit">Audit a claim</Link>
             <Link href="/review">Review queue</Link>
             <Link href="/producer">Producer view</Link>
             <Link href="/docs">API</Link>
+            <Link href="/audit" className="nav-cta">Audit a claim</Link>
           </nav>
         </header>
         <main id="main">{children}</main>
