@@ -21,3 +21,20 @@ export const FACILITIES: Facility[] = [
 ];
 
 export const getFacility = (id: string): Facility | undefined => FACILITIES.find((f) => f.id === id);
+
+export interface CollectionPoint { id: string; name: string; lat: number; lng: number }
+
+// SAMPLE DATA: fictional collection centres. NEMA registers collection points and centres (EPR FAQ 2026, Q27);
+// a real deployment would load that register, or the producer responsibility organisation's own list.
+export const COLLECTION_POINTS: CollectionPoint[] = [
+  { id: 'cp-kariobangi', name: 'Sample Collection Centre, Kariobangi North', lat: -1.2526, lng: 36.8812 },
+  { id: 'cp-gikomba', name: 'Sample Buy-back Centre, Gikomba', lat: -1.2841, lng: 36.8371 },
+  { id: 'cp-industrial-area', name: 'Sample Collection Point, Industrial Area', lat: -1.3086, lng: 36.8507 },
+  { id: 'cp-dandora', name: 'Sample Collection Point, Dandora', lat: -1.2560, lng: 36.8990 },
+  { id: 'cp-kibera', name: 'Sample Collection Centre, Kibera', lat: -1.3133, lng: 36.7880 },
+  { id: 'cp-kawangware', name: 'Sample Collection Point, Kawangware', lat: -1.2850, lng: 36.7450 },
+  { id: 'cp-ruiru', name: 'Sample Collection Centre, Ruiru', lat: -1.1466, lng: 36.9610 },
+  { id: 'cp-kongowea', name: 'Sample Buy-back Centre, Kongowea, Mombasa', lat: -4.0300, lng: 39.6800 },
+];
+
+export const getCollectionPoint = (id: string): CollectionPoint | undefined => COLLECTION_POINTS.find((c) => c.id === id);

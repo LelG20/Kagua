@@ -14,7 +14,7 @@ test('the cement-kiln case is rejected and the destination card says why', async
 
 test('the submit form is labelled', async ({ page }) => {
   await page.goto('/audit');
-  for (const label of ['Collector ID', 'Material', 'Weight (kg)', 'Photo', 'Place of collection', 'Destination']) {
+  for (const label of ['Collector ID', 'Material', 'Weight (kg)', 'Photo', 'Collection centre', 'Destination']) {
     await expect(page.getByLabel(label, { exact: true })).toBeVisible();
   }
 });
@@ -42,37 +42,30 @@ test('submitting the form streams a verdict, and "Audit another claim" brings th
   await expect(page.getByLabel('Collector ID', { exact: true })).toBeVisible();
 });
 
-test('the place search sets the claim location, and the device location is sent with the claim', async ({ page, context }) => {
+test('"Find the centre nearest me" picks the nearest registered centre, and the device location is sent with the claim', async ({ page, context }) => {
   await context.grantPermissions(['geolocation']);
-  await context.setGeolocation({ latitude: -1.2850, longitude: 36.8400, accuracy: 30 }); // about 0.4 km from Gikomba
-  await page.route('/api/places?*', (route) => {
-    const q = new URL(route.request().url()).searchParams;
-    return route.fulfill({ json: q.get('id')
-      ? { placeId: 'ChIJgikomba01', address: 'Gikomba, Nairobi', lat: -1.2841, lng: 36.8371 }
-      : { suggestions: [{ placeId: 'ChIJgikomba01', main: 'Gikomba Market', secondary: 'Nairobi, Kenya' }] } });
-  });
+  await context.setGeolocation({ latitude: -1.2850, longitude: 36.8400, accuracy: 30 }); // about 0.4 km from the Gikomba sample centre
   let sent: string | null = null;
   await page.route('/api/audit', (route) => { sent = route.request().postData(); return route.fulfill({ status: 400, json: { error: 'stop here' } }); });
 
   await page.goto('/audit');
-  const place = page.getByRole('combobox', { name: 'Place of collection' });
-  await place.fill('gikom');
-  await page.getByRole('option', { name: /Gikomba Market/ }).click();
-  await expect(place).toHaveValue('Gikomba Market, Nairobi, Kenya');
+  await page.getByRole('button', { name: /Find the centre nearest me/ }).click();
+  await expect(page.getByLabel('Collection centre', { exact: true })).toHaveValue('cp-gikomba');
   await expect(page.getByText(/0\.\d km from you now/)).toBeVisible();
 
   await page.getByLabel('Photo', { exact: true }).setInputFiles('data/photos/hdpe-bales.jpg');
   await page.getByRole('button', { name: /Audit this claim/ }).click();
   await expect(page.getByText('stop here')).toBeVisible();
-  for (const field of ['name="lat"\r\n\r\n-1.2841', 'name="lng"\r\n\r\n36.8371', 'name="deviceLat"\r\n\r\n-1.285', 'name="deviceAccuracyM"\r\n\r\n30'])
+  for (const field of ['name="collectionPointId"\r\n\r\ncp-gikomba', 'name="deviceLat"\r\n\r\n-1.285', 'name="deviceAccuracyM"\r\n\r\n30'])
     expect(sent).toContain(field);
 });
 
-test('typing a place without choosing one blocks sending', async ({ page }) => {
-  await page.route('/api/places?*', (route) => route.fulfill({ json: { suggestions: [] } }));
+test('a centre far from the phone is flagged before sending', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: -4.0300, longitude: 39.6800, accuracy: 30 }); // in Mombasa
   await page.goto('/audit');
-  await page.getByRole('combobox', { name: 'Place of collection' }).fill('somewhere');
-  await page.getByLabel('Photo', { exact: true }).setInputFiles('data/photos/hdpe-bales.jpg');
-  await page.getByRole('button', { name: /Audit this claim/ }).click();
-  expect(await page.getByRole('combobox', { name: 'Place of collection' }).evaluate((e: HTMLInputElement) => e.validationMessage)).toContain('Choose a place');
+  const centre = page.getByLabel('Collection centre', { exact: true });
+  await centre.focus();
+  await expect(page.getByText(/far from this centre/)).toBeVisible();
+  await expect(centre.locator('option').first()).toHaveText(/Kongowea, Mombasa · 0\.0 km/);
 });

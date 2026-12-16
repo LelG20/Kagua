@@ -5,15 +5,14 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AGENT_LABEL, AGENT_ROLE, AgentCard, STATUS_LABEL } from '@/components/AgentCard';
 import { AgentIcon } from '@/components/AgentIcon';
-import { PlaceSearch, type Place } from '@/components/PlaceSearch';
 import { SampleBadge } from '@/components/SampleBadge';
 import { STAMP_LABEL, VerdictBanner } from '@/components/VerdictBanner';
 import { DEMO_CASES } from '@/data/demo-cases';
-import { FACILITIES, getFacility } from '@/lib/tools/facilities';
+import { COLLECTION_POINTS, FACILITIES, getCollectionPoint, getFacility } from '@/lib/tools/facilities';
 import { haversineKm } from '@/lib/tools/history';
 import { AGENTS, MATERIALS, type AgentName, type AgentResult, type AuditEvent, type Verdict } from '@/lib/types';
 
-interface Facts { collectorId: string; material: string; weightKg: number; claimedAt: string; destinationFacilityId: string }
+interface Facts { collectorId: string; material: string; weightKg: number; claimedAt: string; destinationFacilityId: string; collectionPointId?: string }
 
 /** Reads an NDJSON response one event at a time. */
 async function readEvents(res: Response, on: (e: AuditEvent) => void) {
@@ -37,7 +36,7 @@ function Field({ id, label, children }: { id: string; label: string; children: R
 const FACILITY_TYPE = { recycler: 'Registered recycler', cement_kiln: 'Cement kiln', landfill: 'Landfill', incinerator: 'Incinerator' } as const;
 
 interface Device { lat: number; lng: number; accuracyM: number }
-const SAMPLE_PLACE: Place = { label: 'Kariobangi North, Nairobi (sample)', lat: -1.2526, lng: 36.8812 };
+const fmtKm = (km: number) => (km < 10 ? km.toFixed(1) : String(Math.round(km)));
 
 /** The phone's location, or null if the sender says no or it takes too long. A recent fix is reused. */
 function whereAmI(): Promise<Device | null> {
@@ -56,7 +55,7 @@ function ClaimForm({ onSubmit }: { onSubmit: (form: FormData) => void }) {
   const [preview, setPreview] = useState<string>();
   const [photoName, setPhotoName] = useState('');
   const [dragging, setDragging] = useState(false);
-  const [place, setPlace] = useState<Place | null>(SAMPLE_PLACE);
+  const [cpId, setCpId] = useState('cp-kariobangi');
   const [device, setDevice] = useState<Device | null>(null);
   const [locating, setLocating] = useState(false);
   const asked = useRef(false);
@@ -72,14 +71,20 @@ function ClaimForm({ onSubmit }: { onSubmit: (form: FormData) => void }) {
     setPreview(file ? URL.createObjectURL(file) : undefined);
   }
 
+  // Centres nearest the sender first, once their location is known.
+  const centres = COLLECTION_POINTS.map((c) => ({ ...c, km: device ? haversineKm(device, c) : null }))
+    .sort((a, b) => (a.km ?? 0) - (b.km ?? 0));
+
   async function locate() {
     setLocating(true);
     const d = await whereAmI();
     setLocating(false);
-    if (d) { setDevice(d); setPlace({ label: `My current location (±${Math.round(d.accuracyM)} m)`, lat: d.lat, lng: d.lng }); }
+    if (!d) return;
+    setDevice(d);
+    setCpId(COLLECTION_POINTS.reduce((best, c) => (haversineKm(d, c) < haversineKm(d, best) ? c : best)).id);
   }
 
-  /** Asked once, when the sender starts searching: it ranks nearby places first and lets the form show the distance. */
+  /** Asked once, when the sender opens the list: it sorts centres by distance and lets the form show how far they are. */
   async function askOnce() {
     if (asked.current) return;
     asked.current = true;
@@ -98,7 +103,7 @@ function ClaimForm({ onSubmit }: { onSubmit: (form: FormData) => void }) {
     onSubmit(form);
   }
 
-  const km = place && device ? haversineKm(device, place) : null;
+  const km = centres.find((c) => c.id === cpId)?.km ?? null;
   const near = km !== null && device && km <= 2 + device.accuracyM / 1000;
 
   return (
@@ -142,18 +147,18 @@ function ClaimForm({ onSubmit }: { onSubmit: (form: FormData) => void }) {
 
           <fieldset>
             <legend className="step-label"><span aria-hidden="true">03</span>Where and when</legend>
-            <Field id="place" label="Place of collection">
-              <PlaceSearch id="place" value={place} onChange={setPlace} near={device ?? undefined} onFocus={askOnce} />
+            <Field id="collectionPointId" label="Collection centre">
+              <select id="collectionPointId" name="collectionPointId" value={cpId} onChange={(e) => setCpId(e.target.value)} onFocus={askOnce}>
+                {centres.map((c) => <option key={c.id} value={c.id}>{c.name}{c.km !== null ? ` · ${fmtKm(c.km)} km` : ''}</option>)}
+              </select>
             </Field>
-            <input type="hidden" name="lat" value={place?.lat ?? ''} />
-            <input type="hidden" name="lng" value={place?.lng ?? ''} />
             <div className="place-tools">
               <button type="button" className="link-button" onClick={locate} disabled={locating}>
-                {locating ? 'Finding you…' : '⌖ Use my current location'}
+                {locating ? 'Finding you…' : '⌖ Find the centre nearest me'}
               </button>
               {km !== null && (
                 <p className="dest-note"><span className={`dot ${near ? 'ok' : 'warn'}`} />
-                  {km < 10 ? km.toFixed(1) : Math.round(km)} km from you now{near ? '' : ' · far from the place you chose, so a person may check it'}
+                  {fmtKm(km)} km from you now{near ? '' : ' · far from this centre, so a person may check the claim'}
                 </p>
               )}
             </div>
@@ -175,7 +180,7 @@ function ClaimForm({ onSubmit }: { onSubmit: (form: FormData) => void }) {
           <div className="submit-row">
             <button type="submit" className="button big">Audit this claim <span aria-hidden="true">→</span></button>
             <p className="muted">Every field holds a sample claim. The photo is stored with it. Takes about 20 seconds.
-              When you send, Kagua asks for your device&apos;s location and compares it with the place you chose; it is kept with the claim as evidence.</p>
+              When you send, Kagua asks for your device&apos;s location and compares it with the centre you chose; it is kept with the claim as evidence.</p>
           </div>
         </div>
       </form>
@@ -244,6 +249,7 @@ export function AuditClient() {
     setFacts({
       collectorId: String(form.get('collectorId')), material: String(form.get('material')), weightKg: Number(form.get('weightKg')),
       claimedAt: String(form.get('claimedAt')), destinationFacilityId: String(form.get('destinationFacilityId')),
+      collectionPointId: String(form.get('collectionPointId')),
     });
     await run(() => fetch('/api/audit', { method: 'POST', body: form }));
   }
@@ -299,6 +305,7 @@ export function AuditClient() {
                   <dt>Material</dt><dd>{facts.material}</dd>
                   <dt>Weight</dt><dd>{facts.weightKg} kg</dd>
                   <dt>Collected</dt><dd>{new Date(facts.claimedAt).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi', dateStyle: 'medium', timeStyle: 'short' })}</dd>
+                  {facts.collectionPointId && <><dt>Centre</dt><dd>{getCollectionPoint(facts.collectionPointId)?.name ?? facts.collectionPointId}</dd></>}
                   <dt>Destination</dt><dd>{getFacility(facts.destinationFacilityId)?.name ?? `${facts.destinationFacilityId} (not registered)`}</dd>
                 </dl>
               )}

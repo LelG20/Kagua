@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { getCollectionPoint } from '@/lib/tools/facilities';
 import { MATERIALS, type ClaimInput, type PhotoMime } from '@/lib/types';
 
 export const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
@@ -15,8 +16,9 @@ const fieldsSchema = z.object({
   collectorId: z.string().trim().min(1).max(64),
   material: z.enum(MATERIALS as [ClaimInput['material'], ...ClaimInput['material'][]]),
   weightKg: z.coerce.number().gt(0).max(2000),
-  lat: z.coerce.number().min(-90).max(90),
-  lng: z.coerce.number().min(-180).max(180),
+  collectionPointId: z.string().trim().max(64).optional(),
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lng: z.coerce.number().min(-180).max(180).optional(),
   claimedAt: z.string().refine((s) => !Number.isNaN(Date.parse(s)), 'Not a date').transform((s) => new Date(s).toISOString()),
   destinationFacilityId: z.string().trim().min(1).max(64),
   destinationNote: z.string().trim().max(500).optional(),
@@ -26,8 +28,17 @@ const fieldsSchema = z.object({
 })
   .refine((d) => new Set([d.deviceLat, d.deviceLng, d.deviceAccuracyM].map((v) => v === undefined)).size === 1,
     { message: 'Send deviceLat, deviceLng and deviceAccuracyM together', path: ['deviceLat'] })
-  .transform(({ deviceLat, deviceLng, deviceAccuracyM, ...rest }) =>
-    deviceLat === undefined ? rest : { ...rest, device: { lat: deviceLat, lng: deviceLng!, accuracyM: deviceAccuracyM! } });
+  .refine((d) => (d.collectionPointId ? getCollectionPoint(d.collectionPointId) : d.lat !== undefined && d.lng !== undefined),
+    { message: 'Send a registered collectionPointId, or lat and lng', path: ['collectionPointId'] })
+  .transform(({ deviceLat, deviceLng, deviceAccuracyM, collectionPointId, lat, lng, ...rest }) => {
+    // A registered centre's location comes from the registry, never from the client.
+    const cp = collectionPointId ? getCollectionPoint(collectionPointId)! : undefined;
+    return {
+      ...rest,
+      ...(cp ? { collectionPointId: cp.id, lat: cp.lat, lng: cp.lng } : { lat: lat!, lng: lng! }),
+      ...(deviceLat === undefined ? {} : { device: { lat: deviceLat, lng: deviceLng!, accuracyM: deviceAccuracyM! } }),
+    };
+  });
 
 type Parsed = { ok: true; input: Omit<ClaimInput, 'photo' | 'photoMime'>; photo: File } | { ok: false; error: string };
 

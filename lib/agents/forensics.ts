@@ -1,5 +1,6 @@
 import { similarPhotos } from '@/lib/db';
 import { EDITOR_PATTERN, readPhotoMeta } from '@/lib/tools/exif';
+import { getCollectionPoint } from '@/lib/tools/facilities';
 import { haversineKm } from '@/lib/tools/history';
 import type { StoredClaim } from '@/lib/types';
 import { result, type AgentContext } from './common';
@@ -23,14 +24,15 @@ export function checkDevice(claim: StoredClaim, now = Date.now()): { issue?: Iss
   if (accKm > DEVICE_USELESS_KM) return { note: `${where}: too imprecise to compare` };
   const km = haversineKm(d, claim);
   const kmText = km < 10 ? km.toFixed(1) : String(Math.round(km));
-  if (km <= DEVICE_MAX_KM + accKm) return { note: `${where}: ${kmText} km from the claimed place when sent` };
+  const place = (claim.collectionPointId && getCollectionPoint(claim.collectionPointId)?.name) || 'the claimed place';
+  if (km <= DEVICE_MAX_KM + accKm) return { note: `${where}: ${kmText} km from ${place} when sent` };
   const hoursLater = ((claim.submittedAt ? Date.parse(claim.submittedAt) : now) - Date.parse(claim.claimedAt)) / 3_600_000;
   const sameVisit = hoursLater <= DEVICE_SAME_VISIT_HOURS;
   return {
     issue: {
       conf: sameVisit ? 0.6 : 0.35,
       finding: sameVisit
-        ? `The sender's phone was ${kmText} km from the claimed place when the claim was sent`
+        ? `The sender's phone was ${kmText} km from ${place} when the claim was sent`
         : `Sent ${Math.round(hoursLater)} h after collection from ${kmText} km away`,
       ev: where,
     },

@@ -13,6 +13,8 @@ export interface ClaimInput {
   weightKg: number;
   lat: number;
   lng: number;
+  /** A registered collection centre; when set, lat and lng are the registry's location for it. */
+  collectionPointId?: string;
   claimedAt: string; // ISO
   destinationFacilityId: string;
   destinationNote?: string;

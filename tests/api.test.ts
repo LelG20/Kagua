@@ -22,7 +22,6 @@ const demo = await import('@/app/api/demo/[caseId]/route');
 const photoRoute = await import('@/app/api/photo/[claimId]/route');
 const demoPhoto = await import('@/app/api/demo/[caseId]/photo/route');
 const review = await import('@/app/api/review/[claimId]/route');
-const places = await import('@/app/api/places/route');
 
 const JPEG = readFileSync('data/photos/cans-sacks.jpg');
 const fields = {
@@ -60,6 +59,8 @@ describe('POST /api/audit validation', () => {
     ['an unknown material', form({ material: 'uranium' }), 'material'],
     ['a bad date', form({ claimedAt: 'yesterday' }), 'claimedAt'],
     ['device latitude without longitude', form({ deviceLat: '-1.25' }), 'deviceLat'],
+    ['an unregistered collection centre', form({ collectionPointId: 'cp-nowhere' }), 'collectionPointId'],
+    ['no centre and no coordinates', form({ lat: null, lng: null }), 'collectionPointId'],
   ])('%s → 400 and nothing stored', async (_name, req, message) => {
     const res = await audit.POST(req);
     expect(res.status).toBe(400);
@@ -93,6 +94,11 @@ describe('POST /api/audit', () => {
   test('device location is stored with the claim when sent', async () => {
     await lines(await audit.POST(form({ deviceLat: '-1.2601', deviceLng: '36.8900', deviceAccuracyM: '25' })));
     expect(db.insertClaim.mock.calls[0][0].device).toEqual({ lat: -1.2601, lng: 36.89, accuracyM: 25 });
+  });
+
+  test('a registered centre sets the location from the registry, not from the client', async () => {
+    await lines(await audit.POST(form({ collectionPointId: 'cp-gikomba', lat: '0', lng: '0' })));
+    expect(db.insertClaim.mock.calls[0][0]).toMatchObject({ collectionPointId: 'cp-gikomba', lat: -1.2841, lng: 36.8371 });
   });
 
   test('a failure mid-audit ends the stream with an error event', async () => {
@@ -190,50 +196,3 @@ describe('POST /api/review/[claimId]', () => {
   });
 });
 
-describe('GET /api/places', () => {
-  const get = (q: string) => places.GET(new Request(`http://x/api/places?${q}`, { headers: { 'x-forwarded-for': '1.2.3.4' } }));
-  const google = vi.fn();
-  beforeEach(() => { vi.stubEnv('GOOGLE_MAPS_API_KEY', 'test-key'); vi.stubGlobal('fetch', google); google.mockReset(); });
-
-  test('without a Maps key → 503', async () => {
-    vi.stubEnv('GOOGLE_MAPS_API_KEY', '');
-    expect((await get('q=gikomba&session=abcdefgh')).status).toBe(503);
-  });
-
-  test.each([['no session', 'q=gikomba'], ['a one-letter query', 'q=g&session=abcdefgh'], ['a place id with a slash', 'id=abc/../../x&session=abcdefgh']])(
-    '%s → 400 without calling Google', async (_n, q) => {
-      expect((await get(q)).status).toBe(400);
-      expect(google).not.toHaveBeenCalled();
-    });
-
-  test('suggestions are limited to Kenya, biased near the sender, and mapped to main and secondary text', async () => {
-    google.mockResolvedValueOnce(Response.json({ suggestions: [
-      { placePrediction: { placeId: 'ChIJgikomba01', text: { text: 'Gikomba Market, Nairobi' },
-        structuredFormat: { mainText: { text: 'Gikomba Market' }, secondaryText: { text: 'Nairobi, Kenya' } } } },
-      { queryPrediction: { text: { text: 'gikomba hotels' } } },
-    ] }));
-    const res = await get('q=gikomba&session=abcdefgh&near=-1.28,36.83');
-    expect(await res.json()).toEqual({ suggestions: [{ placeId: 'ChIJgikomba01', main: 'Gikomba Market', secondary: 'Nairobi, Kenya' }] });
-    const [url, init] = google.mock.calls[0];
-    expect(url).toBe('https://places.googleapis.com/v1/places:autocomplete');
-    expect(init.headers['X-Goog-Api-Key']).toBe('test-key');
-    expect(JSON.parse(init.body)).toMatchObject({ input: 'gikomba', sessionToken: 'abcdefgh', includedRegionCodes: ['ke'],
-      locationBias: { circle: { center: { latitude: -1.28, longitude: 36.83 } } } });
-    expect(db.hitRateLimit).toHaveBeenCalledWith('places:1.2.3.4', 300);
-  });
-
-  test('a place id returns its location, asking Google only for Essentials fields', async () => {
-    google.mockResolvedValueOnce(Response.json({ id: 'ChIJgikomba01', formattedAddress: 'Gikomba, Nairobi', location: { latitude: -1.2841, longitude: 36.8371 } }));
-    expect(await (await get('id=ChIJgikomba01&session=abcdefgh')).json())
-      .toEqual({ placeId: 'ChIJgikomba01', address: 'Gikomba, Nairobi', lat: -1.2841, lng: 36.8371 });
-    expect(google.mock.calls[0][1].headers['X-Goog-FieldMask']).toBe('id,formattedAddress,location');
-  });
-
-  test('a Google error → 502, and too many searches → 429', async () => {
-    google.mockResolvedValueOnce(new Response('quota', { status: 429 }));
-    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
-    expect((await get('q=gikomba&session=abcdefgh')).status).toBe(502);
-    db.hitRateLimit.mockResolvedValueOnce(true);
-    expect((await get('q=gikomba&session=abcdefgh')).status).toBe(429);
-  });
-});
