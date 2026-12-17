@@ -222,7 +222,9 @@ try {
   // The browser shares a location at the Industrial Area centre, so the form picks it and the device check confirms it.
   const nearest = page.getByRole('button', { name: /Find the centre nearest me/ });
   await moveToEl(nearest, 8); await nearest.click();
-  await page.getByText(/km from you now/).waitFor({ timeout: 10_000 });
+  const note = page.getByText(/km from you now/);
+  await note.waitFor({ timeout: 10_000 });
+  await moveToEl(note, 8); await wait(1200); // let viewers read the distance
   await moveToEl(page.getByLabel('Destination', { exact: true }), 8);
   await page.getByLabel('Destination', { exact: true }).selectOption('rec-industrial-area');
   const submit = page.getByRole('button', { name: /Audit this claim/ });
